@@ -3,8 +3,11 @@
    Yeni haber eklemek: HABER dizisinin EN BAŞINA bir satır ekle ve SAYI'yı 1 artır. */
 (function(){
 'use strict';
-var SAYI=12;
+var SAYI=13;
 var HABER=[
+ {d:'29 Kasım',k:'Manşet',h:'Canavarlar sakinleşti: yollar yeniden güvenli',s:'Kamplar seyreldi, aralarında yürünecek yollar açıldı. Saldırgan canavarlar artık başlarında sarı bir "!" ile uyarıp yarım saniye bekliyor; tabelada 🕊 yazan kamplar sen vurmadıkça dokunmuyor. Seni aynı anda en fazla üç canavar kovalıyor, kendinden çok zayıf kamplar ise hiç bulaşmıyor. Ölen canavarlar daha çabuk dönüyor, av hep hazır.'},
+ {d:'28 Kasım',k:'Yoldaş',h:'Yoldaşlar artık herkese görünüyor',s:'Petin diğer oyuncuların ekranında da peşinden koşuyor, sen dinlenince onların ekranında da uyuyor.'},
+ {d:'28 Kasım',k:'Kısa kısa',h:'Lobi kaybolmuyor',s:'Görünüm ekranından dönünce eski karakter sayfası yerine doğrudan lobi açılıyor.'},
  {d:'27 Kasım',k:'Manşet',h:'Diyar Mağazası açıldı',s:'Sandıklar, rünler, silahlar ve karakterler artık oyunun içinde. Yeni para birimi 💎 Elmas: her gün 5 elmas ücretsiz, her seviye atlayışta 2 elmas. Günün fırsatları her gece yenileniyor.'},
  {d:'27 Kasım',k:'Manşet',h:'Canavarlar kamplarına çekildi',s:'Diyar artık kamp kamp: her bölgede tek tür canavar, tek seviye; girişte tabela seviyeyi ve tehlikeyi gösteriyor. Kamptan çok uzağa kovalamıyorlar, kaçarsan evlerine dönüp iyileşiyorlar. Girişte yeni oyun lobisi: OYNA, dünya seç, görünüm, sınıf, ayarlar.'},
  {d:'27 Kasım',k:'Manşet',h:'Diyar artık piksel sanat!',s:'Kahramanın kendi tasarımınla pikselleşti; zemin, ağaçlar, evler, esnaf ve 60\'tan fazla canavar piksel (canavarlar: Ninja Adventure, Pixel-boy & AAA). Telefonda Uygulamayı yükle ile ana ekrana ekle. Eski görünüm menüde: Görünüm: Klasik.'},
