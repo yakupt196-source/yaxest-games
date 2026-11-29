@@ -133,7 +133,7 @@ function pvpOk(attLv,defLv){return defLv<=attLv+1}
 function skillPts(p){var sp=Math.max(0,(p.lv||1)-1),sr=p.sr||{};for(var k in sr)sp-=Math.max(0,sr[k]-1);return sp}
 function skRank(p,id){return(p.sr&&p.sr[id])||1}
 /* günlük görevler (sunucu da aynı tohumla üretir) */
-function genQuests(day,lv){function r(i){return hash(day,i,77)}var L=[],K=lv<5?['slime','boar']:lv<12?['wolf','boar','slime']:['golem','wolf','boar'],G=lv<6?['wood','stone']:lv<10?['wood','stone','copper']:lv<16?['copper','iron','wood']:['iron','silver','goldore'];
+function genQuests(day,lv){function r(i){return hash(day,i,77)}var L=[],K=lv<5?['slime','boar']:lv<11?['slime','boar','rabbit']:lv<21?['wolf','boar','fox']:lv<31?['golem','scorpion','gargoyle']:['golem','scorpion','gargoyle'],G=lv<6?['wood','stone']:lv<10?['wood','stone','copper']:lv<16?['copper','iron','wood']:['iron','silver','goldore'];
  var kk=K[Math.floor(r(1)*K.length)],gg=G[Math.floor(r(2)*G.length)],n1=8+Math.floor(r(3)*8),n2=8+Math.floor(r(4)*8);
  L.push({id:'k'+day,t:'kill',k:kk,n:n1,mp:10+n1,gold:30+lv*8+n1*3,xp:40+lv*18});
  L.push({id:'a'+day,t:'kill',k:'any',n:25,mp:34,gold:70+lv*12,xp:90+lv*24});
