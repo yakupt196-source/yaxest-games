@@ -193,7 +193,7 @@ function drawCampInn(){var h='<p class="sub">Uzak yolların konaklama noktası. 
   $('ci-home').onclick=function(){var o=G.nearOp;if(!o)return;P.camp={id:o.id,x:o.x,y:o.y+TS*2,n:o.n};say('Yuvan: '+o.n+'. Öldüğünde burada doğabilirsin.','sys');saveNow();drawCampInn()}}
 function campAt(cx,cy){var k=cx+','+cy;G.campC=G.campC||{};if(G.campC[k]!==undefined)return G.campC[k];var r=null;
   var tx=cx*CAMP+4,ty=cy*CAMP+4,h=Y.hash(cx,cy,71);if(tx>3&&ty>3&&tx<Y.MW-4&&ty<Y.MH-4){var dx=tx-Y.CX,dy=ty-Y.CY,d=Math.sqrt(dx*dx+dy*dy),z=Y.zoneAt(tx,ty);
-    var adx=Math.abs(dx),ady=Math.abs(dy),road=adx<4||ady<4||Math.abs(adx-ady)<3.5;/* güvenli yollar: merkezden dört yöne ve çaprazlara canavar kampı kurulmaz, keşif için açık kalır */if(d>=25&&!road&&!nearOutpTile(tx,ty)&&z!==3&&z!==4&&!(Y.inPond&&Y.inPond(tx+.5,ty+.5,13))&&h<(d<56?.3:.24)){var type=tierPick(Math.max(1,Y.zoneLv(z,d)),z,d,Y.hash(cx,cy,72),Y.quad(dx,dy));if(type==='goldslime')type='slime';
+    var adx=Math.abs(dx),ady=Math.abs(dy),road=adx<4||ady<4||Math.abs(adx-ady)<3.5;/* güvenli yollar: merkezden dört yöne ve çaprazlara canavar kampı kurulmaz, keşif için açık kalır */if(d>=25&&!road&&!nearOutpTile(tx,ty)&&z!==3&&z!==4&&!(Y.inPond&&Y.inPond(tx+.5,ty+.5,13))&&h<(d<56?.42:.34)){var type=tierPick(Math.max(1,Y.zoneLv(z,d)),z,d,Y.hash(cx,cy,72),Y.quad(dx,dy));if(type==='goldslime')type='slime';
       var lv=Math.max(1,Y.zoneLv(z,d)),M=Y.MON[type]||{};r={cx:cx,cy:cy,x:(tx+.5)*TS,y:(ty+.5)*TS,type:type,lv:lv,n:(M.n||type),ic:MICO[type]||'🐾',z:z,boss:false}}}
   G.campC[k]=r;return r}
 /* canavar türü 10 seviyede bir değişir: 1-10, 11-20, 21-30 kademeleri sabit 4'er türle; sonrası bölgeye göre */
@@ -201,9 +201,14 @@ var TIERS=[[0,10,[.1,.35,.5,.65]],[1,40,[.1,.2,.35,.55]],[2,60,[.1,.25,.4,.8]]];
 function tierPick(lv,z,d,h,q){var t=Math.floor((lv-1)/10);if(t<=2){var T=TIERS[t];return Y.monPick(T[0],T[1],T[2][Math.floor(h*4)%4],.5,q)}return Y.monPick(z,d,.5,.5,q)}
 function initSpawns(){G.spawns=[];G.camps=[];G.campC={};
   for(var cy=0;cy*CAMP<Y.MH;cy++)for(var cx=0;cx*CAMP<Y.MW;cx++){var c=campAt(cx,cy);if(!c)continue;G.camps.push(c);
-    var n=2+Math.floor(Y.hash(cx,cy,73)*2),tries=0,put=0;while(put<n&&tries<24){tries++;var a=Y.hash(cx*7+tries,cy*3,74)*6.283,rr=1+Y.hash(cx,cy*5+tries,75)*2.4,px=c.x+Math.cos(a)*rr*TS,py=c.y+Math.sin(a)*rr*TS,tz=Y.zoneAt(Math.floor(px/TS),Math.floor(py/TS));
+    var n=2+Math.floor(Y.hash(cx,cy,73)*3),tries=0,put=0;while(put<n&&tries<24){tries++;var a=Y.hash(cx*7+tries,cy*3,74)*6.283,rr=1+Y.hash(cx,cy*5+tries,75)*2.4,px=c.x+Math.cos(a)*rr*TS,py=c.y+Math.sin(a)*rr*TS,tz=Y.zoneAt(Math.floor(px/TS),Math.floor(py/TS));
       if(tz===3||tz===4||(typeof blocked==='function'&&blocked(px,py)))continue;G.spawns.push({x:px,y:py,z:c.z,lv:c.lv,m:null,rt:0,type:c.type,camp:c});put++}
     /* nadir altın balçık: kampın kenarında tek başına */if(Y.hash(cx,cy,76)<.02&&(c.z===0||c.z===1))G.spawns.push({x:c.x+TS*4,y:c.y,z:c.z,lv:c.lv,m:null,rt:0,type:'goldslime',camp:c})}}
+  try{addRoamers()}catch(e){}
+/* gezgin canavarlar: kamplar arasındaki boşluğu doldurur, tek tek dolaşırlar (denge: kamp seyrek ama harita boş kalmaz) */
+function addRoamers(){for(var gy=3;gy<Y.MH-3;gy+=6)for(var gx=3;gx<Y.MW-3;gx+=6){var h=Y.hash(gx,gy,91);if(h>.55)continue;var tx=gx+Math.floor(Y.hash(gx,gy,92)*6),ty=gy+Math.floor(Y.hash(gx,gy,93)*6),dx=tx-Y.CX,dy=ty-Y.CY,d=Math.sqrt(dx*dx+dy*dy),adx=Math.abs(dx),ady=Math.abs(dy);if(d<26)continue;var z=Y.zoneAt(tx,ty);if(z===3||z===4)continue;if(adx<4||ady<4||Math.abs(adx-ady)<3.5)continue;if(nearOutpTile(tx,ty)||(Y.inPond&&Y.inPond(tx+.5,ty+.5,13)))continue;
+  var px=(tx+.5)*TS,py=(ty+.5)*TS;if(typeof blocked==='function'&&blocked(px,py))continue;if(Y.PVP.some(function(v){return Math.hypot(v.tx-tx,v.ty-ty)<v.r+2}))continue;
+  var lv=Math.max(1,Y.zoneLv(z,d)),type=tierPick(lv,z,d,Y.hash(gx,gy,94),Y.quad(dx,dy));if(type==='goldslime')type='slime';G.spawns.push({x:px,y:py,z:z,lv:lv,m:null,rt:0,type:type,camp:null,roam:1})}}
 function campNear(px,py,r){var cx=Math.floor(px/TS/CAMP),cy=Math.floor(py/TS/CAMP),b=null,bd=r||TS*6;for(var j=-1;j<=1;j++)for(var i=-1;i<=1;i++){var c=campAt(cx+i,cy+j);if(!c)continue;var d=hyp(c.x-px,c.y-py);if(d<bd){bd=d;b=c}}return b}
 /* kamp tabelası: kazık + tahta levha, canavar ikonu, adı ve seviyesi; oyuncunun seviyesine göre renkli şerit */
 function drawCampSign(c){var x=c.x-TS*4.6,y=c.y-TS*4.6;var df=c.lv-P.lv,col=df<=-5?'#9aa3b8':df<=1?'#5be39a':df<=3?'#ffd23f':'#ff5b6e';
