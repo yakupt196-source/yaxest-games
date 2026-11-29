@@ -707,7 +707,8 @@ function drawHero(t){var x=G.px,y=G.py,c=C(),mv=!!(G.jx||G.jy||G.keys.u||G.keys.
   /* silah: sırtı dönükken arkada, aksi halde elde ve önde (el sapı kavrar) */var wBk=!chop&&G.fy<-.3;
   /* karakter animasyonu: nefes, adım sallantısı, saldırıda öne atılma, hasarda geri sarsılma */var side=G.fx>=0?1:-1,ak=G.swT>0?Math.sin(Math.min(1,1-G.swT/.18)*Math.PI):0,hk=G.hurtA&&G.t-G.hurtA<.22?1-(G.t-G.hurtA)/.22:0;
   var lowA=!!window.YD_LOWFX,br=lowA?0:(mv?0:Math.sin(t*2.2)*.014),tilt=lowA?0:(mv?Math.sin(t*9)*.045:0)+side*ak*.09-side*hk*.12,lx=lowA?0:side*ak*4-side*hk*3,sq=lowA?0:(mv?Math.abs(Math.sin(t*9))*.03:0);
-  if(window.YPX&&YPX.on()&&YPX.hero(ctx,x+lx,y+21,{cls:P.cls,ap:P.ap,founder:P.ap&&P.ap.fd,fx:G.fx,fy:G.fy,mv:mv,t:t,atk:G.swT>0||chop,alpha:G.evade>0?.4:null,flash:hk*.6})){ctx.globalAlpha=1}else{
+  var _wp=function(){YA.weapon(ctx,P.cls,x+lx,y-2,ang,sw,t,P.wt||0,P.ap&&P.ap.sk,P.ap&&P.ap.tc,mv,P.ap,tl)},_px=window.YPX&&YPX.on();if(_px&&wBk&&G.evade<=0)_wp();
+  if(_px&&YPX.hero(ctx,x+lx,y+21,{cls:P.cls,ap:P.ap,founder:P.ap&&P.ap.fd,fx:G.fx,fy:G.fy,mv:mv,t:t,atk:G.swT>0||chop,alpha:G.evade>0?.4:null,flash:hk*.6})){ctx.globalAlpha=1;if(!wBk&&G.evade<=0)_wp()}else{
   ctx.save();ctx.translate(x+lx,y+21);ctx.rotate(tilt);ctx.scale(1+sq*.5,1+br-sq);ctx.translate(-x,-(y+21));
   if(wBk)YA.weapon(ctx,P.cls,x,y-2,ang,sw,t,P.wt||0,P.ap&&P.ap.sk,P.ap&&P.ap.tc,mv,P.ap,tl);
   YL.hero(ctx,x,y+21,P.ap,t,mv,1)
