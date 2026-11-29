@@ -111,9 +111,12 @@ function nickOk(n){return/^[A-Za-z0-9_ğüşöçıİĞÜŞÖÇ]{3,16}$/.test(n)}
 function mkChar(){var n=$('nick').value.trim(),er=$('cerr');er.textContent='';
   if(!nickOk(n)){er.textContent='Takma ad 3–16 harf/rakam olmalı (boşluk yok)';return}
   var bt=$('cmk');bt.disabled=true;er.textContent='Takma ad kontrol ediliyor…';
-  YXAcct.claimNick(n).then(function(r){bt.disabled=false;
+  var done=0,tm=setTimeout(function(){if(done)return;done=1;bt.disabled=false;er.textContent='';mk()},9000);
+  function mk(){P=fix({nick:n,cls:selCls,lv:1,xp:0,gold:selGold,ap:selAp,cs:selCs});saveNow();toChar()}
+  YXAcct.claimNick(n).then(function(r){if(done)return;done=1;clearTimeout(tm);bt.disabled=false;
+    if(!r.ok&&r.why==='net'){er.textContent='';mk();return}
     if(!r.ok){er.textContent=NKW[r.why]||NKW.net;return}
-    er.textContent='';P=fix({nick:n,cls:selCls,lv:1,xp:0,gold:selGold,ap:selAp,cs:selCs});saveNow();toChar()})}
+    er.textContent='';mk()}).catch(function(){if(done)return;done=1;clearTimeout(tm);bt.disabled=false;mk()})}
 /* mevcut karakterlerin adı da kilitlenir; çakışırsa yeni ad istenir */
 function checkNick(){if(!P||!window.YXAcct||P.nkOk===P.nick)return;var pn=P;
   YXAcct.claimNick(P.nick).then(function(r){if(P!==pn)return;
