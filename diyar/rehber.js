@@ -16,7 +16,9 @@ var ST=[
  {t:'Rün Ustası',d:'🔮 Rün Ustası\'na git. Rünler silah, zırh ve tılsıma takılıp sürekli bonus verir.',tg:'rune',chk:function(){return npcOpen('Rün')},rw:{gold:40,rune:'kurt'}},
  {t:'Sohbet',d:'Alttaki yazı kutusuna “merhaba” yaz ve gönder. Kanalı soldaki etiketle (Dünya/Yerel/Klan/Parti) değiştirebilirsin. /yardim komutları gösterir.',hl:'chbox',chk:function(){return c.chat>=1},rw:{gold:30}},
  {t:'Menü',d:'Sohbetin solundaki ☰ Menü\'ye bas: Sosyal (arkadaş, klan, parti), Evim, Kasaba ışınlanma ve daha fazlası burada.',hl:'dkb',chk:function(){var p=$('dkp');return !!(p&&p.classList.contains('on'))},rw:{gold:20}},
- {t:'Hazine Avı',d:'Menü → 🧭 Hazine\'ye bak. Her gün dünyada herkes için gizli bir hazine var; sıcak/soğuk pusulasıyla bul!',hl:'dkb',chk:function(){return c.trOpen>=1},rw:{gold:60,xp:60}}
+ {t:'Hazine Avı',d:'Menü → 🧭 Hazine\'ye bak. Her gün dünyada herkes için gizli bir hazine var; sıcak/soğuk pusulasıyla bul!',hl:'dkb',chk:function(){return c.trOpen>=1},rw:{gold:60,xp:60}},
+ {t:'Harita',d:'Haritayı aç (sağ üstteki mini harita ya da M tuşu). Yeşil ▲ işaretler uzaktaki güvenli Kamp Hanları, renkli noktalar keşfedilecek yerler.',chk:function(){return panOn('p-map')},rw:{gold:40,xp:40}},
+ {t:'Kamp Hanı',d:'Haritadaki yeşil ▲ Kamp Hanlarından birine kadar yürü. Orada güvendesin: dinlenebilir, sohbet edebilirsin. Yol uzun, hazırlıklı git!',chk:function(){return(G.outp||[]).some(function(o){return Math.hypot(o.x-G.px,o.y-G.py)<48*7})},rw:{gold:150,xp:120}}
 ];
 function tut(){return P.tut}
 function save(){D.saveNow()}
