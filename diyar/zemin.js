@@ -57,7 +57,7 @@ function pxLook(g,S,tx0,ty0,CHN){var im=g.getImageData(0,0,S,S),D=im.data,L=13,s
   for(var j=0;j<CHN;j++)for(var i=0;i<CHN;i++){var tx=tx0+i,ty=ty0+j;if(tx<0||ty<0||tx>=Y.MW||ty>=Y.MH)continue;var z=Y.zoneAt(tx,ty);if(z>1)continue;
     var near=false;for(var dy=-1;dy<=1&&!near;dy++)for(var dx=-1;dx<=1;dx++)if(zat(tx+dx,ty+dy)>1){near=true;break}if(near)continue;
     pxTile(g,i*T,j*T,T,tx,ty,z)}
-  pxTown(g,S,tx0,ty0,CHN)}
+  pxTown(g,S,tx0,ty0,CHN);pxShore(g,S,tx0,ty0)}
 /* kasaba: sıralı (yarım kayık) taş döşeme; taşlar tek tek renkli, üst-sol ışık, alt-sağ gölge, derz, yosun, çatlak; kenarda çimene dağılır */
 var STN=[[216,192,142],[204,178,128],[224,202,156],[196,172,124],[210,186,136]];
 function pxTown(g,S,tx0,ty0,CHN){var T=S/CHN,any=0,j,i;
@@ -81,6 +81,19 @@ function pxTown(g,S,tx0,ty0,CHN){var T=S/CHN,any=0,j,i;
         else if(hv3>.9&&hv2>.5&&Math.abs((u-3)-(v-3))<1&&u>1&&u<7){r-=48;gg-=50;b-=44}
         else if(hs(gx,gy,95)>.93){r+=14;gg+=12;b+=8}}
       var o=(py+j*T)*S*4+(px+i*T)*4;D[o]=r<0?0:r>255?255:r;D[o+1]=gg<0?0:gg>255?255:gg;D[o+2]=b<0?0:b>255?255:b;D[o+3]=255}}
+  g.putImageData(im,0,0)}
+/* kıyı: kara ile suyun birleştiği yerde piksel köpük çizgisi, ardından sığ su basamakları, açık suda tek tük parıltı */
+function pxShore(g,S,tx0,ty0){var im=g.getImageData(0,0,S,S),D=im.data,Wm=new Uint8Array(S*S),n=0,x,y;
+  for(y=0;y<S;y++)for(x=0;x<S;x++){var o=(y*S+x)*4;if(D[o+2]>D[o]+34&&D[o+2]>D[o+1]+6){Wm[y*S+x]=1;n++}}
+  if(n<30)return;
+  var out=[];
+  for(y=0;y<S;y++)for(x=0;x<S;x++){if(!Wm[y*S+x])continue;var d=9;
+    for(var dy=-4;dy<=4&&d>1;dy++)for(var dx=-4;dx<=4;dx++){var xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=S||yy>=S)continue;if(!Wm[yy*S+xx]){var dd=Math.max(Math.abs(dx),Math.abs(dy));if(dd<d)d=dd;if(d===1)break}}
+    var o=(y*S+x)*4,gx=(tx0*S/8)+x,gy=(ty0*S/8)+y,ck=((gx+gy)&1)===0;
+    if(d===1){D[o]=238;D[o+1]=249;D[o+2]=255}
+    else if(d===2){var f=ck?.62:.42;D[o]+=(210-D[o])*f;D[o+1]+=(236-D[o+1])*f;D[o+2]+=(252-D[o+2])*f}
+    else if(d===3&&ck){D[o]+=(150-D[o])*.28;D[o+1]+=(205-D[o+1])*.28;D[o+2]+=(240-D[o+2])*.28}
+    else if(d===9&&hs(gx,gy,97)>.9935){D[o]=214;D[o+1]=240;D[o+2]=255}}
   g.putImageData(im,0,0)}
 function pxr(g,c,x,y,w,h){g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)}
 function pxBlade(g,x,y,h,lean,mid,tip){for(var k=0;k<h;k++){pxr(g,k===h-1?tip:mid,x+Math.round(lean*k/h),y-k,1,1)}}
