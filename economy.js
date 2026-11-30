@@ -38,7 +38,7 @@ Object.keys(TH).forEach(function(k){ITEMS['th:'+k]={id:'th:'+k,slot:'th',val:k,n
 /* ---------- durum ---------- */
 function def(){return{c:0,t:0,fr:0,own:{},eq:{sp:'blob',col:'#ffd23f',hat:'',face:'',neck:'',aura:'',th:'neon'},pk:{sans:0,enerji:0,tuccar:0,seri:0},name:'',boost:0,cep:0,daily:'',streak:0,seen:{},tr:0,ps:{s:-1,x:0,f:{},p:{},prem:0}}}
 function load(){var d=def();try{var s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&typeof s==='object'){
-  d.c=+s.c||0;d.t=+s.t||0;d.fr=+s.fr||0;d.own=s.own||{};Object.assign(d.eq,s.eq||{});Object.assign(d.pk,s.pk||{});d.name=String(s.name||'').slice(0,14);d.boost=+s.boost||0;d.cep=+s.cep||0;d.daily=s.daily||'';d.streak=+s.streak||0;d.seen=s.seen||{};d.tr=Math.max(0,+s.tr||0);if(s.ps&&typeof s.ps==='object')d.ps={s:+s.ps.s,x:+s.ps.x||0,f:s.ps.f||{},p:s.ps.p||{},prem:s.ps.prem?1:0}}}catch(e){}return d}
+  d.c=+s.c||0;d.t=+s.t||0;if(d.c>2000000){d.c=2000000;if(d.t>4000000)d.t=4000000}/* yeniden doğuş hatasıyla şişen bakiyeyi sınırla */d.fr=+s.fr||0;d.own=s.own||{};Object.assign(d.eq,s.eq||{});Object.assign(d.pk,s.pk||{});d.name=String(s.name||'').slice(0,14);d.boost=+s.boost||0;d.cep=+s.cep||0;d.daily=s.daily||'';d.streak=+s.streak||0;d.seen=s.seen||{};d.tr=Math.max(0,+s.tr||0);if(s.ps&&typeof s.ps==='object')d.ps={s:+s.ps.s,x:+s.ps.x||0,f:s.ps.f||{},p:s.ps.p||{},prem:s.ps.prem?1:0}}}catch(e){}return d}
 var S=load();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function emit(k,x){refresh();try{window.dispatchEvent(new CustomEvent('yx-eco',{detail:{k:k,x:x}}))}catch(e){}}
