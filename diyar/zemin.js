@@ -57,7 +57,7 @@ function pxLook(g,S,tx0,ty0,CHN){var im=g.getImageData(0,0,S,S),D=im.data,L=13,s
   for(var j=0;j<CHN;j++)for(var i=0;i<CHN;i++){var tx=tx0+i,ty=ty0+j;if(tx<0||ty<0||tx>=Y.MW||ty>=Y.MH)continue;var z=Y.zoneAt(tx,ty);if(z>1)continue;
     var near=false;for(var dy=-1;dy<=1&&!near;dy++)for(var dx=-1;dx<=1;dx++)if(zat(tx+dx,ty+dy)>1){near=true;break}if(near)continue;
     pxTile(g,i*T,j*T,T,tx,ty,z)}
-  pxTown(g,S,tx0,ty0,CHN);pxShore(g,S,tx0,ty0)}
+  pxTown(g,S,tx0,ty0,CHN);pxSnow(g,S,tx0,ty0);pxShore(g,S,tx0,ty0)}
 /* kasaba: sıralı (yarım kayık) taş döşeme; taşlar tek tek renkli, üst-sol ışık, alt-sağ gölge, derz, yosun, çatlak; kenarda çimene dağılır */
 var STN=[[216,192,142],[204,178,128],[224,202,156],[196,172,124],[210,186,136]];
 function pxTown(g,S,tx0,ty0,CHN){var T=S/CHN,any=0,j,i;
@@ -81,6 +81,13 @@ function pxTown(g,S,tx0,ty0,CHN){var T=S/CHN,any=0,j,i;
         else if(hv3>.9&&hv2>.5&&Math.abs((u-3)-(v-3))<1&&u>1&&u<7){r-=48;gg-=50;b-=44}
         else if(hs(gx,gy,95)>.93){r+=14;gg+=12;b+=8}}
       var o=(py+j*T)*S*4+(px+i*T)*4;D[o]=r<0?0:r>255?255:r;D[o+1]=gg<0?0:gg>255?255:gg;D[o+2]=b<0?0:b>255?255:b;D[o+3]=255}}
+  g.putImageData(im,0,0)}
+/* kar birikmesi: Kış Şenliği başladığından beri gün gün kalınlaşan, lekeli kar örtüsü (parça önbelleğe alınırken pişirilir) */
+function snowLevel(){try{if(!(window.YSN&&YSN.on()))return 0;var d=(Date.now()-new Date(2026,10,21).getTime())/864e5;return Math.max(.28,Math.min(.62,.3+d*.025))}catch(e){return 0}}
+function pxSnow(g,S,tx0,ty0){var L=snowLevel();if(L<=0)return;var im=g.getImageData(0,0,S,S),D=im.data,K=S/8,sn=new Uint8Array(S*S),x,y;
+  for(y=0;y<S;y++)for(x=0;x<S;x++){var o=(y*S+x)*4;if(D[o+2]>D[o]+34&&D[o+2]>D[o+1]+6)continue;var gx=tx0*K+x,gy=ty0*K+y,v=ns(gx/11+3,gy/11)*.55+ns(gx/4.2,gy/4.2+9)*.3+ns(gx/1.7+5,gy/1.7)*.15;if(v>1-L)sn[y*S+x]=1}
+  for(y=0;y<S;y++)for(x=0;x<S;x++){if(!sn[y*S+x])continue;var o2=(y*S+x)*4,low=y<S-1&&!sn[(y+1)*S+x],rt=x<S-1&&!sn[y*S+x+1],h=hs(tx0*K+x,ty0*K+y,98);
+    if(low){D[o2]=170;D[o2+1]=190;D[o2+2]=222}else if(rt&&h>.4){D[o2]=204;D[o2+1]=222;D[o2+2]=244}else if(h>.82){D[o2]=214;D[o2+1]=232;D[o2+2]=250}else{D[o2]=244;D[o2+1]=249;D[o2+2]=255}D[o2+3]=255}
   g.putImageData(im,0,0)}
 /* kıyı: kara ile suyun birleştiği yerde piksel köpük çizgisi, ardından sığ su basamakları, açık suda tek tük parıltı */
 function pxShore(g,S,tx0,ty0){var im=g.getImageData(0,0,S,S),D=im.data,Wm=new Uint8Array(S*S),n=0,x,y;

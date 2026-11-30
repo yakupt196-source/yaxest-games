@@ -17,6 +17,11 @@ function pixelize(key,bx,by,bw,bh,k,draw){var e=PXC.get(key);if(e)return e;var w
       var hh=((x*73856093)^(y*19349663))>>>0;hh=(hh%97)/97;if(hh>.86)t+=9;else if(hh<.12)t-=9;
       cp[q]=Math.max(0,Math.min(255,d[q]+t));cp[q+1]=Math.max(0,Math.min(255,d[q+1]+t));cp[q+2]=Math.max(0,Math.min(255,d[q+2]+t*.9))}
     d.set(cp)}
+  /* Kış Şenliği: büyük yapı ve ağaçların üst kenarlarında kar örtüsü (çatı, dal, tabela) */
+  if(k>=3&&bw>=70&&bh>=60&&window.YSN&&YSN.on()){var sc2=new Uint8ClampedArray(d);for(var y=0;y<H2;y++)for(var x=0;x<W2;x++){var j=y*W2+x;if(!sol[j])continue;var ud=9;for(var u=1;u<=4;u++){if(y-u<0||!sol[j-W2*u]){ud=u;break}}
+      var hh2=(((x*2654435761)^(y*40503))>>>0)%100/100,sn=ud===1||(ud===2&&hh2<.55)||(ud===3&&hh2<.18);
+      if(sn){var q=j*4,sh2=ud===1?0:ud===2?-8:-18;sc2[q]=244+sh2;sc2[q+1]=249+sh2;sc2[q+2]=255+(sh2>>1)}}
+    d.set(sc2)}
   /* 1 piksellik koyu dış çizgi */for(var y=0;y<H2;y++)for(var x=0;x<W2;x++){var j=y*W2+x;if(sol[j])continue;if((x>0&&sol[j-1])||(x<W2-1&&sol[j+1])||(y>0&&sol[j-W2])||(y<H2-1&&sol[j+W2])){var q=j*4;d[q]=22;d[q+1]=15;d[q+2]=38;d[q+3]=255}}
   g.putImageData(id,0,0);e={c:cv,bx:bx-k,by:by-k,k:k};PXC.set(key,e);if(PXC.size>900){var it=PXC.keys();for(var n=0;n<150;n++)PXC.delete(it.next().value)}return e}
 /* kendi tasarımın: klasik karakter çiziminden piksel sprite (4 yürüme karesi + duruş + saldırı), sola bakınca aynalanır */

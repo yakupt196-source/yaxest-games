@@ -154,6 +154,8 @@ export class World {
       case 'sn': return this.snap(ws, a, m, now);
       case 'aa': return this.admAck(a, m);
       case 'em': { if (now - (a.et || 0) < 800) return; const e = int(m.e, 0, 11); this.setA(ws, x => { x.et = now; }); const o = { t: 'em', id: a.id, e }; this.snd(ws, o); this.bc(o, ws); return; }
+      case 'sb': { if (now - (a.sbt || 0) < 300) return; const x = int(m.x, 0, 20000), y = int(m.y, 0, 20000), vx = int(m.vx, -700, 700), vy = int(m.vy, -700, 700); this.setA(ws, q => { q.sbt = now; }); this.bc({ t: 'sb', id: a.id, x, y, vx, vy }, ws); return; }
+      case 'sh': { if (now - (a.sht || 0) < 150) return; this.setA(ws, q => { q.sht = now; }); const to = this.byId(String(m.to || '')); if (to && to !== ws) this.snd(to, { t: 'sh', id: a.id, n: a.nick }); return; }
       case 'iv': return this.iv(ws, a, m, now);
       case 'ra': return this.ra(ws, a, m, now);
       case 'fd': { const k = String(m.k || ''); const p = await this.prof(a.pk); if (!p.fr[k]) return; delete p.fr[k]; await this.saveP(a.pk, p); const o = await this.prof(k); delete o.fr[a.pk]; await this.saveP(k, o); await this.fl(ws); const ow = this.byPk(k); if (ow) await this.fl(ow); return; }
