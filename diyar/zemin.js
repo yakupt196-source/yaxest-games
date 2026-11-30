@@ -56,7 +56,32 @@ function pxLook(g,S,tx0,ty0,CHN){var im=g.getImageData(0,0,S,S),D=im.data,L=13,s
   var T=S/CHN;
   for(var j=0;j<CHN;j++)for(var i=0;i<CHN;i++){var tx=tx0+i,ty=ty0+j;if(tx<0||ty<0||tx>=Y.MW||ty>=Y.MH)continue;var z=Y.zoneAt(tx,ty);if(z>1)continue;
     var near=false;for(var dy=-1;dy<=1&&!near;dy++)for(var dx=-1;dx<=1;dx++)if(zat(tx+dx,ty+dy)>1){near=true;break}if(near)continue;
-    pxTile(g,i*T,j*T,T,tx,ty,z)}}
+    pxTile(g,i*T,j*T,T,tx,ty,z)}
+  pxTown(g,S,tx0,ty0,CHN)}
+/* kasaba: sıralı (yarım kayık) taş döşeme; taşlar tek tek renkli, üst-sol ışık, alt-sağ gölge, derz, yosun, çatlak; kenarda çimene dağılır */
+var STN=[[216,192,142],[204,178,128],[224,202,156],[196,172,124],[210,186,136]];
+function pxTown(g,S,tx0,ty0,CHN){var T=S/CHN,any=0,j,i;
+  for(j=0;j<CHN&&!any;j++)for(i=0;i<CHN;i++){var tx=tx0+i,ty=ty0+j;if(tx>=0&&ty>=0&&tx<Y.MW&&ty<Y.MH&&Y.zoneAt(tx,ty)===4){any=1;break}}
+  if(!any)return;
+  var im=g.getImageData(0,0,S,S),D=im.data;
+  for(j=0;j<CHN;j++)for(i=0;i<CHN;i++){var tx=tx0+i,ty=ty0+j;if(tx<0||ty<0||tx>=Y.MW||ty>=Y.MH||Y.zoneAt(tx,ty)!==4)continue;
+    var nl=zat(tx-1,ty)!==4,nr=zat(tx+1,ty)!==4,nu=zat(tx,ty-1)!==4,nd=zat(tx,ty+1)!==4;
+    for(var py=0;py<T;py++)for(var px=0;px<T;px++){var gx=tx*T+px,gy=ty*T+py;
+      /* kenara yakın pikselleri rastgele bırak: çimenle yumuşak geçiş */
+      var d=9;if(nl)d=Math.min(d,px);if(nr)d=Math.min(d,T-1-px);if(nu)d=Math.min(d,py);if(nd)d=Math.min(d,T-1-py);
+      if(d<4&&hs(gx,gy,90)>(d+1)*.22)continue;
+      var row=Math.floor(gy/8),off=(row&1)*4+((hs(0,row,91)*3)|0),cl=Math.floor((gx+off)/8),u=(gx+off)-cl*8,v=gy-row*8,
+          hv=hs(cl,row,92),hv2=hs(cl,row,93),hv3=hs(cl,row,94),base=STN[(hv*5)|0],k=Math.round((hv2-.5)*20),r,gg,b;
+      if(u===0||v===0||((u===1||u===7)&&(v===1||v===7))){r=118;gg=92;b=60}
+      else{r=base[0]+k;gg=base[1]+k;b=base[2]+k*.8;
+        if(v===1||u===1){r+=30;gg+=28;b+=22}
+        else if(v===7||u===7){r-=34;gg-=34;b-=28}
+        else if(v===6||u===6){r-=14;gg-=14;b-=12}
+        if(hv3>.78&&v>=4&&hs(gx,gy,96)>.5-(v-4)*.12){r=r*.45+52;gg=gg*.78+34;b=b*.45+28}
+        else if(hv3>.9&&hv2>.5&&Math.abs((u-3)-(v-3))<1&&u>1&&u<7){r-=48;gg-=50;b-=44}
+        else if(hs(gx,gy,95)>.93){r+=14;gg+=12;b+=8}}
+      var o=(py+j*T)*S*4+(px+i*T)*4;D[o]=r<0?0:r>255?255:r;D[o+1]=gg<0?0:gg>255?255:gg;D[o+2]=b<0?0:b>255?255:b;D[o+3]=255}}
+  g.putImageData(im,0,0)}
 function pxr(g,c,x,y,w,h){g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)}
 function pxBlade(g,x,y,h,lean,mid,tip){for(var k=0;k<h;k++){pxr(g,k===h-1?tip:mid,x+Math.round(lean*k/h),y-k,1,1)}}
 function pxTile(g,X,Y0,T,tx,ty,z){var h1=hs(tx,ty,31),h2=hs(tx,ty,32),h3=hs(tx,ty,33),h4=hs(tx,ty,34),h5=hs(tx,ty,35);
