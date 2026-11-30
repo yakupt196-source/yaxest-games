@@ -701,7 +701,7 @@ function monAi(m,dt){if(m.dead)return;
     moveE(m,m.wx*sp*.35*dt,m.wy*sp*.35*dt)}}
 
 /* ---------- çizim ---------- */
-function resize(){var _cap=2;try{var _m=/[?&]dpr=([0-9.]+)/.exec(location.search);if(_m)_cap=Math.max(1,Math.min(4,+_m[1]||2))}catch(e){}dpr=Math.min(window.devicePixelRatio||1,_cap);VW=innerWidth;VH=innerHeight;cv.width=Math.round(VW*dpr);cv.height=Math.round(VH*dpr);
+function resize(){var _cap=(window.YD_LOWFX||(navigator.deviceMemory&&navigator.deviceMemory<=2))?2:4;try{var _m=/[?&]dpr=([0-9.]+)/.exec(location.search);if(_m)_cap=Math.max(1,Math.min(4,+_m[1]||2))}catch(e){}dpr=Math.min(window.devicePixelRatio||1,_cap);VW=innerWidth;VH=innerHeight;cv.width=Math.round(VW*dpr);cv.height=Math.round(VH*dpr);
   var port=VH>VW&&('ontouchstart' in window);if(!port)window.__rotSeen=0;var showR=port&&G&&!window.__rotSeen&&!window.__portOk;$('rot').style.display=showR?'flex':'none';if(showR){clearTimeout(window.__rotT);window.__rotT=setTimeout(function(){$('rot').style.display='none';window.__rotSeen=1},9000);try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}}
 var rb=document.getElementById('rotgo');if(rb)rb.onclick=function(){window.__rotSeen=1;$('rot').style.display='none'};
 addEventListener('resize',resize);addEventListener('orientationchange',resize);
