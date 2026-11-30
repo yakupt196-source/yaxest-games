@@ -66,7 +66,7 @@ function start(C){
   function buyUp(i){var u=UPG[i],cost=u[1]*C.units[0].c;if(S.u[i]||S.m<cost)return;S.m-=cost;S.u[i]=1;sfx('good');toast('✨ '+T(u[0]))}
   function tap(px,py){var v=tapVal();earn(v);S.taps++;questProg('tap',1);sfx('tap');pop(px,py,'+'+fmt(v));shake=1}
   function claimQ(i){var q=S.q[i];if(!q||q.p<q.g)return;var j=jeton(q.j,'quest');S.m+=q.m;S.tot+=0;S.q[i]=genQuest();S.qd++;sfx('win');toast('🎁 +'+fmt(q.m)+' '+cur+(j?' · +'+j+' 🪙':''))}
-  function doPrestige(){var g=ppGain();if(g<1)return;S.pp+=g;S.pr++;var keep={pp:S.pp,ach:S.ach,taps:S.taps,ev:S.ev,pr:S.pr,all:S.all,q:S.q,qd:S.qd};var d=def();for(var k in keep)d[k]=keep[k];S=d;var j=jeton(Math.min(5+g,30),'prestige');save();sfx('win');toast('✨ +'+g+(j?' · +'+j+' 🪙':''));render(true)}
+  function doPrestige(){var g=ppGain();if(g<1)return;S.pp+=g;S.pr++;var keep={pp:S.pp,ach:S.ach,taps:S.taps,ev:S.ev,pr:S.pr,all:S.all,q:S.q,qd:S.qd};var d=def();for(var k in keep)d[k]=keep[k];S=d;var j=jeton(Math.min(5+Math.round(8*Math.log10(g+1)),100),'prestige');save();sfx('win');toast('✨ +'+g+(j?' · +'+j+' 🪙':''));render(true)}
   function checkAch(){ACH.forEach(function(a){if(S.ach[a[0]])return;var v=a[3]==='tot'?S.all:a[3]==='taps'?S.taps:a[3]==='bld'?bldCount():a[3]==='pr'?S.pr:S.ev;
     if(v>=a[2]){S.ach[a[0]]=1;var j=jeton(a[4],'ach');sfx('gem');toast('🏆 '+T(a[1].replace('{0}',fmt(a[2])))+(j?' · +'+j+' 🪙':''))}})}
 
