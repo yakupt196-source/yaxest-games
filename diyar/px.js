@@ -11,6 +11,12 @@ var PXC=new Map();
 function pixelize(key,bx,by,bw,bh,k,draw){var e=PXC.get(key);if(e)return e;var w=Math.ceil(bw/k),h=Math.ceil(bh/k),cv=document.createElement('canvas');cv.width=w+2;cv.height=h+2;var g=cv.getContext('2d');g.save();g.translate(1,1);g.scale(1/k,1/k);g.translate(-bx,-by);try{draw(g)}catch(er){}g.restore();
   var id=g.getImageData(0,0,w+2,h+2),d=id.data,W2=w+2,H2=h+2,sol=new Uint8Array(W2*H2);
   for(var i=0;i<d.length;i+=4){var a=d[i+3];if(a<100){d[i+3]=0;continue}var f=255/a;d[i]=Math.min(255,Math.round(d[i]*f/20)*20);d[i+1]=Math.min(255,Math.round(d[i+1]*f/20)*20);d[i+2]=Math.min(255,Math.round(d[i+2]*f/20)*20);d[i+3]=255;sol[i>>2]=1}
+  /* bina/eşya (k>=3): üst-sol kenarda ışık, alt-sağ kenarda gölge, ince taş/ahşap greni; böylece düz vektör renkleri elle çizilmiş piksel hissine döner */
+  if(k>=3){var cp=new Uint8ClampedArray(d);for(var y=0;y<H2;y++)for(var x=0;x<W2;x++){var j=y*W2+x;if(!sol[j])continue;var q=j*4,t=0,up=y===0||!sol[j-W2],lf=x===0||!sol[j-1],dn=y===H2-1||!sol[j+W2],rt=x===W2-1||!sol[j+1];
+      if(up)t+=30;else if(y>1&&!sol[j-W2*2])t+=12;if(lf)t+=16;if(dn)t-=36;if(rt)t-=24;
+      var hh=((x*73856093)^(y*19349663))>>>0;hh=(hh%97)/97;if(hh>.86)t+=9;else if(hh<.12)t-=9;
+      cp[q]=Math.max(0,Math.min(255,d[q]+t));cp[q+1]=Math.max(0,Math.min(255,d[q+1]+t));cp[q+2]=Math.max(0,Math.min(255,d[q+2]+t*.9))}
+    d.set(cp)}
   /* 1 piksellik koyu dış çizgi */for(var y=0;y<H2;y++)for(var x=0;x<W2;x++){var j=y*W2+x;if(sol[j])continue;if((x>0&&sol[j-1])||(x<W2-1&&sol[j+1])||(y>0&&sol[j-W2])||(y<H2-1&&sol[j+W2])){var q=j*4;d[q]=22;d[q+1]=15;d[q+2]=38;d[q+3]=255}}
   g.putImageData(id,0,0);e={c:cv,bx:bx-k,by:by-k,k:k};PXC.set(key,e);if(PXC.size>900){var it=PXC.keys();for(var n=0;n<150;n++)PXC.delete(it.next().value)}return e}
 /* kendi tasarımın: klasik karakter çiziminden piksel sprite (4 yürüme karesi + duruş + saldırı), sola bakınca aynalanır */
