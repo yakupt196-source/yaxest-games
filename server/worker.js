@@ -195,7 +195,7 @@ export class World {
     a.x = x; a.y = y; a.pt = now; a.lv = num(m.lv, 1, 99) || a.lv;
     if (m.ap) { try { const s = JSON.stringify(m.ap); if (s.length <= 500) a.ap = JSON.parse(s); } catch (e) {} }
     ws.serializeAttachment(a);
-    this.bcNear({ t: 'p', id: a.id, x: Math.round(x), y: Math.round(y), f: m.f ? 1 : 0, lv: a.lv }, a, ws);
+    this.bcNear({ t: 'p', id: a.id, x: Math.round(x), y: Math.round(y), f: m.f ? 1 : 0, k: m.k ? 1 : undefined, lv: a.lv }, a, ws);
     if (a.du && now - a.du.t0 > 180e3) { const ow = this.byId(a.du.o); await this.endDuel(null, null, ws, ow); }
   }
   /* ---- sohbet ---- */

@@ -1,7 +1,7 @@
 /* Yaxest Diyarı · Animasyonlu karakterler (window.YTR)
    Sprite'lar: "Tiny RPG Character Asset Pack" (Zerie, zerie.itch.io) — oyunda kullanım serbest, paketin kendisi yeniden dağıtılamaz.
    Atlas: her kare 80x44, ayak (40,38). Satırlar: asker = bekle,yürü,saldırı1,saldırı2,saldırı3,acı,ölüm · ork = bekle,yürü,saldırı1,saldırı2,acı,ölüm
-   Kahraman: Ayarlar > Piksel karakter = "Asker". Canavar: Goblin Hırsızı yerine Ork Haydut. */
+   Kahraman: varsayılan (her oyuncu, sınıfa göre renk/saldırı). Ayarlardan eski görünüme dönülebilir. Canavar: Goblin Hırsızı yerine Ork Haydut. */
 (function(){
 'use strict';
 var FW=80,FH=44,FX=40,FY=38;
@@ -12,27 +12,49 @@ var IM={},ok={};
 Object.keys(SH).forEach(function(k){var i=new Image();i.onload=function(){ok[k]=1};i.src=SH[k].src;IM[k]=i});
 var MONT={goblin:'orc'};
 /* tek kare çiz: x,y ayak noktası */
-function blit(c,k,an,fr,x,y,sc,flip,alpha,flash){var s=SH[k],a=s.A[an];if(!a||!ok[k])return false;fr=Math.max(0,Math.min(a[1]-1,fr|0));
+function blit(c,k,an,fr,x,y,sc,flip,alpha,flash,img){var s=SH[k],a=s.A[an];if(!a||!ok[k])return false;fr=Math.max(0,Math.min(a[1]-1,fr|0));
   c.save();c.imageSmoothingEnabled=false;if(alpha!=null)c.globalAlpha=alpha;var X=Math.round(x),Y=Math.round(y);c.translate(X,Y);if(flip)c.scale(-1,1);
-  var src=IM[k],sx=fr*FW,sy=a[0]*FH;
+  var src=img||IM[k],sx=fr*FW,sy=a[0]*FH;
   if(flash>0){/* parlama yalnız karakterin piksellerine: küçük ara tuvalde */var b=FB||(FB=document.createElement('canvas'));b.width=FW;b.height=FH;var g=b.getContext('2d');g.clearRect(0,0,FW,FH);g.drawImage(src,sx,sy,FW,FH,0,0,FW,FH);g.globalCompositeOperation='source-atop';g.globalAlpha=Math.min(1,flash);g.fillStyle='#fff';g.fillRect(0,0,FW,FH);g.globalCompositeOperation='source-over';g.globalAlpha=1;src=b;sx=0;sy=0}
   c.drawImage(src,sx,sy,FW,FH,-FX*sc,-FY*sc,FW*sc,FH*sc);
   c.restore();return true}
 var FB=null;
 /* durum makinesi: st = {an, t0} */
 function pick(st,k,want,t,once){if(st.an!==want){st.an=want;st.t0=t}var a=SH[k].A[want],f=Math.floor((t-st.t0)*a[2]);if(once){return f>=a[1]?-1:f}return f%a[1]}
-/* ---- kahraman ---- */
+/* ---- sınıf profilleri: renk (kumaş + zırh), saldırı türleri, hız ----
+   savasci: kırmızı, kılıç savurma (1-2) · tank: mavi-altın, ağır üstten vuruş, yavaş adım
+   buyucu: mor cübbe, büyü (mor ışık) · sifaci: yeşil, şifa ışığı · suikastci: koyu, yay atışı (3), hızlı adım */
+var CLOTH=[[103,32,32],[143,56,56],[76,26,26]],ARM=[[96,117,129],[66,92,107],[155,173,183],[111,130,141],[127,144,154],[169,193,201]];
+var CP={
+ savasci:{cl:null,ar:null,atk:['a1','a2'],af:18,wf:11,glow:null},
+ tank:{cl:[[46,74,140],[70,104,180],[32,52,104]],ar:[[150,128,74],[112,92,52],[214,190,120],[170,146,84],[190,166,96],[228,210,150]],atk:['a2'],af:13,wf:9,glow:null},
+ buyucu:{cl:[[84,52,140],[118,80,184],[60,36,104]],ar:[[120,104,150],[86,72,118],[190,176,214],[140,124,170],[156,140,184],[206,194,226]],atk:['a1'],af:15,wf:10,glow:'rgba(186,120,255,'},
+ sifaci:{cl:[[46,120,80],[70,160,108],[32,90,58]],ar:[[150,170,150],[112,134,114],[214,228,212],[170,188,170],[186,204,186],[226,238,224]],atk:['a1'],af:15,wf:10,glow:'rgba(110,240,160,'},
+ suikastci:{cl:[[44,38,64],[66,58,92],[30,26,44]],ar:[[70,72,86],[50,52,64],[118,120,136],[84,86,100],[96,98,112],[140,142,156]],atk:['a3'],af:24,wf:13,glow:null}};
+var VAR={};
+function variant(cls){var p=CP[cls]||CP.savasci;if(!p.cl)return IM.soldier;if(VAR[cls])return VAR[cls];if(!ok.soldier)return IM.soldier;
+  try{var im=IM.soldier,cv=document.createElement('canvas');cv.width=im.width;cv.height=im.height;var g=cv.getContext('2d');g.drawImage(im,0,0);var d=g.getImageData(0,0,cv.width,cv.height),D=d.data;
+    for(var i=0;i<D.length;i+=4){if(D[i+3]<10)continue;var r=D[i],gg=D[i+1],b=D[i+2],j;
+      for(j=0;j<CLOTH.length;j++)if(r===CLOTH[j][0]&&gg===CLOTH[j][1]&&b===CLOTH[j][2]){D[i]=p.cl[j][0];D[i+1]=p.cl[j][1];D[i+2]=p.cl[j][2];break}
+      if(j<CLOTH.length)continue;
+      for(j=0;j<ARM.length;j++)if(r===ARM[j][0]&&gg===ARM[j][1]&&b===ARM[j][2]){D[i]=p.ar[j][0];D[i+1]=p.ar[j][1];D[i+2]=p.ar[j][2];break}}
+    g.putImageData(d,0,0);VAR[cls]=cv;return cv}catch(e){return IM.soldier}}
+/* ---- kahraman (sen ve diğer oyuncular): st her karakterin kendi animasyon durumu ---- */
 var HS={an:'idle',t0:0,atkOn:0,ai:0,hurtT:-9,lastF:0};
-function hero(c,x,y,o){if(!ok.soldier)return false;var t=o.t,k='soldier',fr,an;
-  if(o.atk&&!HS.atkOn){HS.ai=(HS.ai+1)%3;HS.atkT=t}HS.atkOn=!!o.atk;
-  if((o.flash||0)>.25&&HS.lastF<=.25)HS.hurtT=t;HS.lastF=o.flash||0;
-  var flip=(o.fx||0)<-.05||((o.fx||0)>=-.05&&(o.fx||0)<=.05&&HS.flip);HS.flip=flip;
-  if(o.dead){an='death';fr=pick(HS,k,an,t,1);if(fr<0)fr=3}
-  else if(HS.atkT!=null&&t-HS.atkT<SH[k].A[SH[k].atk[HS.ai]][1]/SH[k].A[SH[k].atk[HS.ai]][2]){an=SH[k].atk[HS.ai];if(HS.an!==an||HS.t0!==HS.atkT){HS.an=an;HS.t0=HS.atkT}fr=Math.floor((t-HS.atkT)*SH[k].A[an][2])}
-  else if(t-HS.hurtT<.3){an='hurt';fr=pick(HS,k,an,t,1);if(fr<0)fr=3}
-  else{an=o.mv?'walk':'idle';fr=pick(HS,k,an,t)}
-  c.save();c.fillStyle='rgba(0,0,0,.3)';c.beginPath();c.ellipse(x,y-2,16,5,0,0,6.283);c.fill();c.restore();
-  return blit(c,k,an,fr,x,y-1,o.sc||4,flip,o.alpha,o.flash>0?o.flash*.8:0)}
+function hero(c,x,y,o,st){if(!ok.soldier)return false;st=st||HS;var t=o.t,k='soldier',p=CP[o.cls]||CP.savasci,A=SH[k].A,fr,an;
+  if(o.atk&&!st.atkOn){st.ai=((st.ai||0)+1)%p.atk.length;st.atkT=t}st.atkOn=!!o.atk;
+  if((o.flash||0)>.25&&(st.lastF||0)<=.25)st.hurtT=t;st.lastF=o.flash||0;
+  var fx=o.fx||0;if(fx<-.05)st.flip=true;else if(fx>.05)st.flip=false;
+  var aa=p.atk[st.ai||0],ad=A[aa][1]/p.af;
+  if(o.dead){an='death';fr=pick(st,k,an,t,1);if(fr<0)fr=3}
+  else if(st.atkT!=null&&t-st.atkT<ad){an=aa;st.an=an;fr=Math.floor((t-st.atkT)*p.af)}
+  else if(t-(st.hurtT==null?-9:st.hurtT)<.3){an='hurt';fr=pick(st,k,an,t,1);if(fr<0)fr=3}
+  else if(o.mv){an='walk';if(st.an!=='walk'){st.an='walk';st.t0=t}fr=Math.floor((t-st.t0)*p.wf*(o.run?1.8:1))%A.walk[1]}
+  else{an='idle';fr=pick(st,k,an,t)}
+  var sc=(o.sc||4)*((p.sc||4)/4);
+  c.save();c.fillStyle='rgba(0,0,0,.3)';c.beginPath();c.ellipse(x,y-2,16*sc/4,5*sc/4,0,0,6.283);c.fill();c.restore();
+  if(p.glow&&an===aa){var e=(t-st.atkT)/ad,hx=x+(st.flip?-1:1)*sc*7,hy=y-sc*10,rr=sc*(3+6*Math.sin(Math.min(1,e)*Math.PI));c.save();var gr=c.createRadialGradient(hx,hy,0,hx,hy,rr*2.2);gr.addColorStop(0,p.glow+'.85)');gr.addColorStop(1,p.glow+'0)');c.fillStyle=gr;c.fillRect(hx-rr*2.2,hy-rr*2.2,rr*4.4,rr*4.4);c.restore()}
+  return blit(c,k,an,fr,x,y-1,sc,st.flip,o.alpha,o.flash>0?o.flash*.8:0,variant(o.cls))}
 /* ---- canavar ---- */
 var dying=[];
 function mon(c,m,t,px,py){var k=MONT[m.type];if(!k||!ok[k])return false;var st=m._tr||(m._tr={an:'idle',t0:t,lh:m.hp,la:m.atkT||0,ht:-9,at:-9});st.seen=t;

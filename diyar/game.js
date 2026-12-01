@@ -289,7 +289,7 @@ function killMon(m){m.dead=1;if(G.mode==='world'&&m.type!=='metin'){P.kc=(P.kc||
     var r=Math.random();if(r<.28){P.wood++;say('+1 Odun','x')}else if(r<.5){P.stone++;say('+1 Taş','x')}
     var i=G.mons.indexOf(m);if(i>=0)G.mons.splice(i,1)}
   else dgCheck()}
-function attack(){if(G.atkCd>0||G.dead>0)return;if(window.YHB&&!YHB.atk())return;if(window.YSoc&&YSoc.duelOn()){var c0=C();G.atkCd=Math.max(.45,S().aspd);G.swT=.18;addFx({k:'swing',x:G.px,y:G.py,fx:G.fx,fy:G.fy,c:c0.col,l:.15});YSoc.duelHit();return}var st=S(),c=C(),t=nearest(st.rng+(c.melee?16:0));G.atkCd=st.aspd;G.swT=.18;
+function attack(){if(G.atkCd>0||G.dead>0)return;if(window.YNet&&YNet.atk)try{YNet.atk()}catch(e){}if(window.YHB&&!YHB.atk())return;if(window.YSoc&&YSoc.duelOn()){var c0=C();G.atkCd=Math.max(.45,S().aspd);G.swT=.18;addFx({k:'swing',x:G.px,y:G.py,fx:G.fx,fy:G.fy,c:c0.col,l:.15});YSoc.duelHit();return}var st=S(),c=C(),t=nearest(st.rng+(c.melee?16:0));G.atkCd=st.aspd;G.swT=.18;
   if(!t){addFx({k:'swing',x:G.px,y:G.py,fx:G.fx,fy:G.fy,c:c.col,l:.12});G.atkCd=Math.min(.3,st.aspd);return}
   var dx=t.x-G.px,dy=t.y-G.py,h=hyp(dx,dy)||1;G.fx=dx/h;G.fy=dy/h;
   var crit=Math.random()<(P.cls==='suikastci'?.22:.1)+S().crit,d=st.dmg*(G.buff>0?(G.bm||1.5):1)*(.9+Math.random()*.2)*(crit?1.7:1);
@@ -739,7 +739,7 @@ function drawHero(t){var x=G.px,y=G.py,_s=shd(x,y+21,19,6,.4),c=C(),mv=!!(G.jx||
   /* karakter animasyonu: nefes, adım sallantısı, saldırıda öne atılma, hasarda geri sarsılma */var side=G.fx>=0?1:-1,ak=G.swT>0?Math.sin(Math.min(1,1-G.swT/.18)*Math.PI):0,hk=G.hurtA&&G.t-G.hurtA<.22?1-(G.t-G.hurtA)/.22:0;
   var lowA=!!window.YD_LOWFX,br=lowA?0:(mv?0:Math.sin(t*2.2)*.014),tilt=lowA?0:(mv?Math.sin(t*9)*.045:0)+side*ak*.09-side*hk*.12,lx=lowA?0:side*ak*4-side*hk*3,sq=lowA?0:(mv?Math.abs(Math.sin(t*9))*.03:0);
   var _wp=function(){if(window.YTR&&window.YPX&&YPX.pk()==='soldier'&&YTR.ready())return;YA.weapon(ctx,P.cls,x+lx,y-2,ang,sw,t,P.wt||0,P.ap&&P.ap.sk,P.ap&&P.ap.tc,mv,P.ap,tl)},_px=window.YPX&&YPX.on();if(_px&&wBk&&G.evade<=0)_wp();
-  if(_px&&YPX.hero(ctx,x+lx,y+21,{cls:P.cls,ap:P.ap,founder:P.ap&&P.ap.fd,fx:G.fx,fy:G.fy,mv:mv,t:t,atk:G.swT>0||chop,dead:G.dead>0,alpha:G.evade>0?.4:null,flash:hk*.6})){ctx.globalAlpha=1;if(!wBk&&G.evade<=0)_wp()}else{
+  if(_px&&YPX.hero(ctx,x+lx,y+21,{cls:P.cls,ap:P.ap,founder:P.ap&&P.ap.fd,fx:G.fx,fy:G.fy,mv:mv,t:t,atk:G.swT>0||chop,dead:G.dead>0,run:G.evade>0,alpha:G.evade>0?.4:null,flash:hk*.6})){ctx.globalAlpha=1;if(!wBk&&G.evade<=0)_wp()}else{
   ctx.save();ctx.translate(x+lx,y+21);ctx.rotate(tilt);ctx.scale(1+sq*.5,1+br-sq);ctx.translate(-x,-(y+21));
   if(wBk)YA.weapon(ctx,P.cls,x,y-2,ang,sw,t,P.wt||0,P.ap&&P.ap.sk,P.ap&&P.ap.tc,mv,P.ap,tl);
   YL.hero(ctx,x,y+21,P.ap,t,mv,1)

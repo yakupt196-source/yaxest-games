@@ -1,7 +1,7 @@
 /* Yaxest Diyarı: çok oyunculu istemci (varlık, konum, sohbet). Adres net-config.js'te; boşsa devre dışı. */
 (function(){
 'use strict';
-var D,G,P,Y,TS=48,ws=null,others={},me=null,msgs={w:[],l:[],k:[],p:[]},camX0=0,camY0=0,myPk='',lastSend=0,lastX=0,lastY=0,retry=0,live=0,timer=0,beat=0;
+var D,G,P,Y,TS=48,ws=null,others={},me=null,msgs={w:[],l:[],k:[],p:[]},camX0=0,camY0=0,myPk='',lastSend=0,lastX=0,lastY=0,retry=0,live=0,timer=0,beat=0,atkF=0;
 var wn=0,WNAMES=['Gün Doğumu','Kızıl Vadi','Kurt Geçidi','Zirve','Yıldız Ovası'];
 function url(){var b=window.YD_NET||'';return b&&wn?b+(b.indexOf('?')<0?'?':'&')+'w='+wn:b}
 function wUrl(){return(window.YD_NET||'').replace(/^wss:/,'https:').replace(/^ws:/,'http:').replace(/\/ws.*$/,'/worlds')}
@@ -31,7 +31,7 @@ function hand(m){
   if(m.t==='hi'){me=m.id;myPk=m.k||'';retry=0;others={};(m.roster||[]).forEach(add);D.say('🌐 '+(WNAMES[wn-1]||'Dünya '+wn)+' dünyasına bağlandın ('+(1+Object.keys(others).length)+' oyuncu). Sohbet: Dünya/Yerel sekmesi.','sys');if(window.YSoc)YSoc.onHi(m)}
   else if(m.t==='join'){add(m.p);D.say('🌐 '+m.p.n+' diyara katıldı.','x')}
   else if(m.t==='leave'){delete others[m.id]}
-  else if(m.t==='p'){var o=others[m.id];if(o){if(Math.abs(m.x-o.x)+Math.abs(m.y-o.y)>500){o.dx=m.x;o.dy=m.y}o.x=m.x;o.y=m.y;o.f=m.f;if(m.lv)o.lv=m.lv}}
+  else if(m.t==='p'){var o=others[m.id];if(o){if(Math.abs(m.x-o.x)+Math.abs(m.y-o.y)>500){o.dx=m.x;o.dy=m.y}o.x=m.x;o.y=m.y;o.f=m.f;if(m.lv)o.lv=m.lv;if(m.k)o.atkT=performance.now()}}
   else if(m.t==='snap'){if(G.mode==='world'&&isFinite(m.x)&&isFinite(m.y)&&!G.dead){G.px=m.x;G.py=m.y;lastX=m.x;lastY=m.y}}
   else if(m.t==='c'){if(window.YSoc&&YSoc.blocked(m.k))return;var k=m.ch==='l'?'l':m.ch==='k'?'k':m.ch==='p'?'p':'w',cg=m.cg||(others[m.id]&&others[m.id].cg)||(m.id===me&&window.YSoc?YSoc.myClan():'')||'';bub(m.id,m.m);var mn=m.id!==me&&mentioned(m.m);msgs[k].push({n:m.n,m:m.m,me:m.id===me,cg:cg,t:Date.now(),mn:mn});if(msgs[k].length>50)msgs[k].shift();if(mn){D.say('🔔 '+m.n+' senden bahsetti: '+m.m,'sys');try{D.floatTxt(G.px,G.py-100,'🔔 '+m.n,'#ffd23f')}catch(e){}}saveH();
     D.say('('+CH[k][0]+') '+m.n+(cg&&k!=='k'?' ['+cg+']':'')+': '+m.m,'x');
@@ -65,7 +65,7 @@ function tick(dt){if(!G)return;if(window.YSoc)try{YSoc.tick(dt)}catch(e){}beat+=
   var wx=G.px,wy=G.py;if(G.mode!=='world'){if(!G.saveW)return;wx=G.saveW.x;wy=G.saveW.y}/* zindanda arena koordinatı sunucuya gitmez */
   if(!isFinite(wx)||!isFinite(wy))return;
   var mv=Math.abs(wx-lastX)+Math.abs(wy-lastY)>2;
-  var pch=petChk();if(pch)beat=4;if((mv&&lastSend>.15)||beat>3){var jmp=Math.hypot(wx-lastX,wy-lastY)>260&&lastX!==0;send({t:'p',x:Math.round(wx),y:Math.round(wy),f:mv?1:0,lv:P.lv,j:jmp?1:undefined,ap:beat>3?apx():undefined});lastSend=0;lastX=wx;lastY=wy;if(beat>3)beat=0}
+  var pch=petChk();if(pch)beat=4;if((mv&&lastSend>.15)||beat>3||(atkF&&lastSend>.1)){var jmp=Math.hypot(wx-lastX,wy-lastY)>260&&lastX!==0;send({t:'p',x:Math.round(wx),y:Math.round(wy),f:mv?1:0,lv:P.lv,k:atkF?1:undefined,j:jmp?1:undefined,ap:beat>3?apx():undefined});lastSend=0;atkF=0;lastX=wx;lastY=wy;if(beat>3)beat=0}
   var k=Math.min(1,dt*9);for(var id in others){var o=others[id];o.dx+=(o.x-o.dx)*k;o.dy+=(o.y-o.dy)*k}}
 var bubs={};
 function bub(id,txt){bubs[id]={m:String(txt).slice(0,120),t:performance.now()}}
@@ -86,7 +86,7 @@ function draw(ctx,camX,camY,t,W,H){if(!on()||G.mode!=='world')return;camX0=camX;
     drawOPet(ctx,o,sx,sy,mv,t,pdt);
     ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(sx,sy+22,20,8,0,0,6.28);ctx.fill();
     var oc=o.ap&&CLK[o.ap.cl]?o.ap.cl:'savasci',vap=(o.ap&&o.ap.body!=='svg'&&o.ap.body!=='hamster')?o.ap:null;if(mv)o.fa=Math.atan2(o.y-o.dy,o.x-o.dx);var fa=o.fa||0,wb=vap&&Math.sin(fa)<-.3;
-    if(window.YPX&&YPX.on()&&YPX.hero(ctx,sx,sy+21,{cls:oc,ap:o.ap,founder:o.ap&&o.ap.fd,fx:Math.cos(fa),fy:Math.sin(fa),mv:mv,t:t})){}else{
+    if(window.YTR&&YTR.ready()&&YTR.hero(ctx,sx,sy+21,{cls:oc,fx:Math.cos(fa),fy:Math.sin(fa),mv:mv,t:t,atk:o.atkT!=null&&performance.now()-o.atkT<180},o._tr||(o._tr={}))){}else if(window.YPX&&YPX.on()&&YPX.hero(ctx,sx,sy+21,{cls:oc,ap:o.ap,founder:o.ap&&o.ap.fd,fx:Math.cos(fa),fy:Math.sin(fa),mv:mv,t:t})){}else{
     try{if(wb)YA.weapon(ctx,oc,sx,sy-2,fa,0,t,0,vap.sk,vap.tc,mv,vap)}catch(e){}
     try{YL.hero(ctx,sx,sy+21,o.ap||YL.def(),t,mv,1)}catch(e){}
     try{if(vap&&!wb)YA.weapon(ctx,oc,sx,sy-2,fa,0,t,0,vap.sk,vap.tc,mv,vap)}catch(e){}}
@@ -145,5 +145,5 @@ function leave(){if(window.YSoc)try{YSoc.leave()}catch(e){}live=0;clearTimeout(t
 function unreadOf(k){return unread[k]||0}
 function pick(cx,cy){var wx=cx+Math.round(camX0),wy=cy+Math.round(camY0),b=null,bd=52;for(var id in others){var o=others[id],d=Math.hypot(o.dx-wx,o.dy-wy+8);if(d<bd){bd=d;b=o}}return b}
 function seed(k,list){if(msgs[k]&&!msgs[k].length)msgs[k]=list.map(function(x){return{n:x.n,m:x.m,me:false}})}
-window.YNet={_dop:drawOPet,_apx:apx,WNAMES:WNAMES,wUrl:wUrl,applyAdm:applyAdm,pickWorld:pickWorld,world:function(){return wn},sendChat:sendChat,curCh:function(){return ch},cycleCh:cycleCh,setCh:setCh,chUi:chUi,unread:unreadOf,send:send,others:function(){return others},myId:function(){return me},myPk:function(){return myPk},bub:bub,pick:pick,seed:seed,refresh:refresh,init:init,tick:tick,draw:draw,on:on,chatTab:chatTab,chatBind:chatBind,leave:leave,count:function(){return Object.keys(others).length+(on()?1:0)}};
+window.YNet={atk:function(){atkF=1},_dop:drawOPet,_apx:apx,WNAMES:WNAMES,wUrl:wUrl,applyAdm:applyAdm,pickWorld:pickWorld,world:function(){return wn},sendChat:sendChat,curCh:function(){return ch},cycleCh:cycleCh,setCh:setCh,chUi:chUi,unread:unreadOf,send:send,others:function(){return others},myId:function(){return me},myPk:function(){return myPk},bub:bub,pick:pick,seed:seed,refresh:refresh,init:init,tick:tick,draw:draw,on:on,chatTab:chatTab,chatBind:chatBind,leave:leave,count:function(){return Object.keys(others).length+(on()?1:0)}};
 })();
