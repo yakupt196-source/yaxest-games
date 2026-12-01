@@ -66,7 +66,14 @@ function hero(c,x,y,o,st){if(!ok.soldier)return false;st=st||HS;var t=o.t,k='sol
   var sc=(o.sc||4)*((p.sc||4)/4);
   c.save();c.fillStyle='rgba(0,0,0,.3)';c.beginPath();c.ellipse(x,y-2,16*sc/4,5*sc/4,0,0,6.283);c.fill();c.restore();
   if(p.glow&&an===aa){var e=(t-st.atkT)/ad,hx=x+(st.flip?-1:1)*sc*7,hy=y-sc*10,rr=sc*(3+6*Math.sin(Math.min(1,e)*Math.PI));c.save();var gr=c.createRadialGradient(hx,hy,0,hx,hy,rr*2.2);gr.addColorStop(0,p.glow+'.85)');gr.addColorStop(1,p.glow+'0)');c.fillStyle=gr;c.fillRect(hx-rr*2.2,hy-rr*2.2,rr*4.4,rr*4.4);c.restore()}
-  return blit(c,k,an,fr,x,y-1,sc,st.flip,o.alpha,o.flash>0?o.flash*.8:0,variant(o.cls,!!st.back))}
+  var r=blit(c,k,an,fr,x,y-1,sc,st.flip,o.alpha,o.flash>0?o.flash*.8:0,variant(o.cls,!!st.back));
+  if(r&&st.back&&!o.dead)bag(c,x,y-1,sc,st.flip,an==='walk'?(fr%4<2?0:1):0,o.alpha);
+  return r}
+/* arkadan görünüşte sırt çantası: kahverengi gövde, kapak, altın toka, omuz kayışları */
+function bag(c,x,y,sc,flip,bob,alpha){var X=Math.round(x),Y=Math.round(y);c.save();if(alpha!=null)c.globalAlpha=alpha;c.translate(X,Y);if(flip)c.scale(-1,1);
+  var P=function(col,px,py,w,h){c.fillStyle=col;c.fillRect(px*sc,(py+bob)*sc,w*sc,h*sc)};
+  P('#1a0f08',-3,-13,6,5);P('#7a4a1c',-2,-12,4,3);P('#a06a2c',-2,-12,4,1);P('#e2b54a',-1,-11,1,1);P('#3a2410',-3,-14,1,1);P('#3a2410',2,-14,1,1);
+  c.restore()}
 /* ---- canavar ---- */
 var dying=[];
 function mon(c,m,t,px,py){var k=MONT[m.type];if(!k||!ok[k])return false;var st=m._tr||(m._tr={an:'idle',t0:t,lh:m.hp,la:m.atkT||0,ht:-9,at:-9});st.seen=t;
