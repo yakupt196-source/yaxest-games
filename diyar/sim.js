@@ -197,7 +197,7 @@ var MON={
 };
 /* yeni canavarlar: [id,ad,renk,can,hasar,hız,boyut,xp,altın,min seviye] */
 [['mushroom','Mantar Cücesi','#d9544d',.8,.9,65,14,1,1,1],['frog','Zıplayan Kurbağa','#5fb35a',.9,.8,110,14,1,1,1],['snail','Dev Salyangoz','#b98a5a',1.4,.6,40,16,1,1,2],
- ['goblin','Goblin Hırsızı','#6aa84f',1.4,1.3,120,17,1.6,2,5],['snake','Orman Yılanı','#8bc34a',1.1,1.5,115,16,1.5,1.4,5],['beetle','Boynuzlu Böcek','#5a4a2a',2,1.1,80,18,1.6,1.5,6],['wisp','Orman Ruhu','#9be6c8',1,1.7,125,14,1.9,1.8,7],
+ ['goblin','Ork Haydut','#6aa84f',1.4,1.3,120,17,1.6,2,5],['snake','Orman Yılanı','#8bc34a',1.1,1.5,115,16,1.5,1.4,5],['beetle','Boynuzlu Böcek','#5a4a2a',2,1.1,80,18,1.6,1.5,6],['wisp','Orman Ruhu','#9be6c8',1,1.7,125,14,1.9,1.8,7],
  ['harpy','Harpi','#c9a0dc',1.7,1.7,135,18,2.4,2.2,14],['gargoyle','Gargoyl','#7a7f8f',3.2,1.6,75,24,2.8,2.5,16],
  ['icewolf','Buz Kurdu','#bfe8ff',2.2,1.5,125,20,3,2.6,20],['yeti','Yeti','#e8f2ff',4,1.8,80,28,3.6,3.2,32],['frostwraith','Kırağı Hayaleti','#8fd0ff',2.8,2.3,115,20,4,3.6,48],['iceelem','Buz Elementali','#5cc8ff',5,2.2,70,28,4.6,4,68],['mammoth','Mamut','#9a8f86',7,2.4,70,34,5.4,5,95],['frostdrake','Buz Ejderi','#7ad7ff',6.5,2.8,105,30,6,6,125],
  ['sandworm','Kum Solucanı','#d9b36a',2.4,1.6,95,22,3,2.6,20],['cobra','Kobra','#9acd32',2,2,130,18,3.4,3,32],['mummy','Mumya','#d8c9a0',4,1.9,70,24,3.8,3.4,48],['sandelem','Kum Elementali','#e0b45a',5,2.1,85,28,4.5,4,68],['sphinx','Sfenks Muhafızı','#c9a24a',7,2.4,75,34,5.4,5,95],['djinn','Çöl Cini','#5cd6e0',6,3,115,26,6,6,125],

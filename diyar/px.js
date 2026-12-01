@@ -36,11 +36,11 @@ function blit(c,key,col,row,x,y,sc,alpha,flash){var r=META.S[key];if(!r||!ok)ret
   if(flash){c.globalCompositeOperation='lighter';c.globalAlpha*=flash;c.drawImage(img,sx,sy,16,16,dx,dy,w,w)}c.restore();return true}
 function chKey(cls,ap,founder){if(founder)return META.CH.yaxest;var f=ap&&ap.g==='f';return META.CH[(cls||'def')+(f?'_f':'')]||META.CH[cls]||META.CH.def}
 /* kahraman: ayak noktası (x,y) */
-function hero(c,x,y,o){/* varsayılan: kendi tasarımın pikselleşir; istenirse paket karakteri */if(pk==='own'||(o.ap&&o.ap.body==='svg'))return selfHero(c,x,y,o);var k=chKey(o.cls,o.ap,o.founder),d=dirOf(o.fx||0,o.fy||1),row=o.atk?4:(o.mv?Math.floor(o.t*9)%4:0);
+function hero(c,x,y,o){/* varsayılan: kendi tasarımın pikselleşir; istenirse paket karakteri ya da animasyonlu Asker */if(pk==='soldier'&&window.YTR&&YTR.ready()&&YTR.hero(c,x,y,o))return true;if(pk==='own'||(o.ap&&o.ap.body==='svg'))return selfHero(c,x,y,o);var k=chKey(o.cls,o.ap,o.founder),d=dirOf(o.fx||0,o.fy||1),row=o.atk?4:(o.mv?Math.floor(o.t*9)%4:0);
   c.save();c.fillStyle='rgba(0,0,0,.32)';c.beginPath();c.ellipse(x,y-2,15,5,0,0,6.283);c.fill();c.restore();
   return blit(c,k,d,row,x,y+2,4,o.alpha,o.flash)}
 /* canavar: konumu ve hareketi izlenir, yön hareketten (durunca oyuncuya doğru) */
-function mon(c,m,t,px,py){var k=META.MO[m.type];if(!k||!ok)return false;var vx=m.x-(m._qx==null?m.x:m._qx),vy=m.y-(m._qy==null?m.y:m._qy);m._qx=m.x;m._qy=m.y;var mv=Math.abs(vx)+Math.abs(vy)>.15;
+function mon(c,m,t,px,py){if(window.YTR&&YTR.mon(c,m,t,px,py))return true;var k=META.MO[m.type];if(!k||!ok)return false;var vx=m.x-(m._qx==null?m.x:m._qx),vy=m.y-(m._qy==null?m.y:m._qy);m._qx=m.x;m._qy=m.y;var mv=Math.abs(vx)+Math.abs(vy)>.15;
   if(mv){m._qd=dirOf(vx,vy)}else if(m._qd==null||Math.random()<.02)m._qd=dirOf(px-m.x,py-m.y);
   var sc=Math.max(3,Math.round(m.sz*2.3/16));if(m.boss)sc=Math.max(sc,7);else if(m.elite)sc+=1;var fr=Math.floor(t*(mv?8:3.5)+(m.bob||0)*3)%4;
   c.save();c.fillStyle='rgba(0,0,0,.3)';c.beginPath();c.ellipse(m.x,m.y+m.sz*.55,sc*6,sc*2,0,0,6.283);c.fill();c.restore();

@@ -90,14 +90,14 @@ function settings(){var a=api(),pix=!(window.YPX)||YPX.want(),pk=window.YPX?YPX.
   function tg(on,a2,b2){return'<span class="tg'+(on?' on':'')+'">'+(on?a2:b2)+'</span>'}
   var h='<h2>⚙ Ayarlar <button aria-label="Kapat">✕</button></h2>'+
    '<button class="row" id="s1"><span>🎨</span><b>Görünüm<br><small>Piksel sanat ya da klasik çizim</small></b>'+tg(pix,'Piksel','Klasik')+'</button>'+
-   '<button class="row" id="s2"><span>🧍</span><b>Piksel karakter<br><small>Kendi tasarımın ya da macera kahramanı</small></b>'+tg(pk!=='pack','Kendi tasarımım','Kahraman')+'</button>'+
+   '<button class="row" id="s2"><span>🧍</span><b>Piksel karakter<br><small>Kendi tasarımın, macera kahramanı ya da animasyonlu Asker</small></b>'+tg(pk==='own','Kendi tasarımım',pk==='soldier'?'Asker':'Kahraman')+'</button>'+
    '<button class="row" id="s3"><span>✨</span><b>Efektleri azalt<br><small>Zayıf telefonlarda daha akıcı</small></b>'+tg(low,'Açık','Kapalı')+'</button>'+
    '<button class="row" id="s4"><span>📳</span><b>Titreşim<br><small>Hasar ve seviye atlamada</small></b>'+tg(vib,'Açık','Kapalı')+'</button>'+
    '<button class="row" id="s6"><span>🔊</span><b>Ses<br><small>Müzik ve efektler</small></b>'+'<span class="tg'+(snd?' on':'')+'">'+['Kapalı','Efektler','Müzik + efekt'][snd]+'</span></button>'+
    '<button class="row" id="s7"><span>👤</span><b>Hesap<br><small>'+esc(a.email())+'</small></b><span class="tg">Çıkış yap</span></button>'+
    '<button class="row danger" id="s8"><span>🗑</span><b>Karakteri sil<br><small>Geri alınamaz</small></b></button>';show(h);
   $('#s1').onclick=function(){if(window.YPX){YPX.set(!YPX.want());YPX.clear();if(window.YG)YG.clear()}settings()};
-  $('#s2').onclick=function(){if(window.YPX)YPX.pk(YPX.pk()==='pack'?'own':'pack');settings()};
+  $('#s2').onclick=function(){if(window.YPX)YPX.pk({own:'pack',pack:'soldier',soldier:'own'}[YPX.pk()]||'own');settings()};
   $('#s3').onclick=function(){try{localStorage.setItem('yd-lowfx',low?'0':'1')}catch(e){}var on=!low;window.YD_LOWFX=on;document.body.classList.toggle('lowfx',on);settings()};
   $('#s4').onclick=function(){try{localStorage.setItem('yd-vib',vib?'0':'1')}catch(e){}settings()};
   $('#s6').onclick=function(){try{localStorage.setItem('yd-ses',(snd+1)%3)}catch(e){}settings()};

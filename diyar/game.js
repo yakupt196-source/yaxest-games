@@ -738,8 +738,8 @@ function drawHero(t){var x=G.px,y=G.py,_s=shd(x,y+21,19,6,.4),c=C(),mv=!!(G.jx||
   /* silah: sırtı dönükken arkada, aksi halde elde ve önde (el sapı kavrar) */var wBk=!chop&&G.fy<-.3;
   /* karakter animasyonu: nefes, adım sallantısı, saldırıda öne atılma, hasarda geri sarsılma */var side=G.fx>=0?1:-1,ak=G.swT>0?Math.sin(Math.min(1,1-G.swT/.18)*Math.PI):0,hk=G.hurtA&&G.t-G.hurtA<.22?1-(G.t-G.hurtA)/.22:0;
   var lowA=!!window.YD_LOWFX,br=lowA?0:(mv?0:Math.sin(t*2.2)*.014),tilt=lowA?0:(mv?Math.sin(t*9)*.045:0)+side*ak*.09-side*hk*.12,lx=lowA?0:side*ak*4-side*hk*3,sq=lowA?0:(mv?Math.abs(Math.sin(t*9))*.03:0);
-  var _wp=function(){YA.weapon(ctx,P.cls,x+lx,y-2,ang,sw,t,P.wt||0,P.ap&&P.ap.sk,P.ap&&P.ap.tc,mv,P.ap,tl)},_px=window.YPX&&YPX.on();if(_px&&wBk&&G.evade<=0)_wp();
-  if(_px&&YPX.hero(ctx,x+lx,y+21,{cls:P.cls,ap:P.ap,founder:P.ap&&P.ap.fd,fx:G.fx,fy:G.fy,mv:mv,t:t,atk:G.swT>0||chop,alpha:G.evade>0?.4:null,flash:hk*.6})){ctx.globalAlpha=1;if(!wBk&&G.evade<=0)_wp()}else{
+  var _wp=function(){if(window.YTR&&window.YPX&&YPX.pk()==='soldier'&&YTR.ready())return;YA.weapon(ctx,P.cls,x+lx,y-2,ang,sw,t,P.wt||0,P.ap&&P.ap.sk,P.ap&&P.ap.tc,mv,P.ap,tl)},_px=window.YPX&&YPX.on();if(_px&&wBk&&G.evade<=0)_wp();
+  if(_px&&YPX.hero(ctx,x+lx,y+21,{cls:P.cls,ap:P.ap,founder:P.ap&&P.ap.fd,fx:G.fx,fy:G.fy,mv:mv,t:t,atk:G.swT>0||chop,dead:G.dead>0,alpha:G.evade>0?.4:null,flash:hk*.6})){ctx.globalAlpha=1;if(!wBk&&G.evade<=0)_wp()}else{
   ctx.save();ctx.translate(x+lx,y+21);ctx.rotate(tilt);ctx.scale(1+sq*.5,1+br-sq);ctx.translate(-x,-(y+21));
   if(wBk)YA.weapon(ctx,P.cls,x,y-2,ang,sw,t,P.wt||0,P.ap&&P.ap.sk,P.ap&&P.ap.tc,mv,P.ap,tl);
   YL.hero(ctx,x,y+21,P.ap,t,mv,1)
@@ -801,7 +801,7 @@ function render(t){var camX=G.px-VW/2,camY=G.py-VH/2;ctx.setTransform(dpr,0,0,dp
   if(f.cr){var gr=ctx.createLinearGradient(0,-fs,0,2);gr.addColorStop(0,'#fff7c2');gr.addColorStop(.5,'#ffd23f');gr.addColorStop(1,'#ff8a1f');ctx.fillStyle=gr}else ctx.fillStyle=f.c;ctx.fillText(f.s,0,0);
   if(f.cr){ctx.font='900 9px "Chakra Petch",sans-serif';ctx.lineWidth=3;ctx.strokeStyle='#3a1a00';ctx.strokeText('KRİTİK',0,-fs*.85);ctx.fillStyle='#ffe9a8';ctx.fillText('KRİTİK',0,-fs*.85)}ctx.restore()});
   if(window.YNet&&!dg)try{YNet.draw(ctx,camX,camY,t,VW,VH)}catch(e){}if(window.YX2)try{YX2.draw(ctx,camX,camY,t,dg)}catch(e){}
-  if(window.YSN)YSN.draw(ctx,camX,camY,t,dg,VW,VH);if(window.YSB)try{YSB.draw(ctx,camX,camY,t,dg,VW,VH)}catch(e){}if(window.YKU)YKU.draw(ctx,camX,camY,t,dg,VW,VH);
+  if(window.YSN)YSN.draw(ctx,camX,camY,t,dg,VW,VH);if(window.YSB)try{YSB.draw(ctx,camX,camY,t,dg,VW,VH)}catch(e){}if(window.YTR)try{YTR.post(ctx,t)}catch(e){}if(window.YKU)YKU.draw(ctx,camX,camY,t,dg,VW,VH);
   if(window.YF)try{ctx.__dpr=dpr;YF.overlay(ctx,VW,VH,G.px,G.py,camX,camY,dg);if(window.YLT)try{YLT.draw(G,camX,camY,VW,VH,dg)}catch(e){}}catch(e){}
   if(G.dgFade>0){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='rgba(0,0,0,'+Math.min(1,G.dgFade)+')';ctx.fillRect(0,0,VW,VH);G.dgFade-=.03}
   if(G.dead>0){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='rgba(120,0,20,.45)';ctx.fillRect(0,0,VW,VH);ctx.fillStyle='#fff';ctx.font='800 28px "Chakra Petch",sans-serif';ctx.textAlign='center';ctx.fillText('YENİLDİN',VW/2,VH/2)}}
