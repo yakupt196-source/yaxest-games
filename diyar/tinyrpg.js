@@ -32,19 +32,31 @@ var CP={
  sifaci:{cl:[[46,120,80],[70,160,108],[32,90,58]],ar:[[150,170,150],[112,134,114],[214,228,212],[170,188,170],[186,204,186],[226,238,224]],atk:['a1'],af:15,wf:10,glow:'rgba(110,240,160,'},
  suikastci:{cl:[[44,38,64],[66,58,92],[30,26,44]],ar:[[70,72,86],[50,52,64],[118,120,136],[84,86,100],[96,98,112],[140,142,156]],atk:['a3'],af:24,wf:13,glow:null}};
 var VAR={};
-function variant(cls){var p=CP[cls]||CP.savasci;if(!p.cl)return IM.soldier;if(VAR[cls])return VAR[cls];if(!ok.soldier)return IM.soldier;
-  try{var im=IM.soldier,cv=document.createElement('canvas');cv.width=im.width;cv.height=im.height;var g=cv.getContext('2d');g.drawImage(im,0,0);var d=g.getImageData(0,0,cv.width,cv.height),D=d.data;
-    for(var i=0;i<D.length;i+=4){if(D[i+3]<10)continue;var r=D[i],gg=D[i+1],b=D[i+2],j;
+/* back=true: arka görünüş — yüz, saç ve gözler kaskın arka yüzü olur (paket yalnız yan çizim içerdiği için üretiliyor) */
+var SKIN=[[242,218,210],[190,155,151]],FACE=[[98,25,20],[45,7,4]],HB=[96,117,129],HD=[66,92,107];
+function same(D,i,c){return D[i]===c[0]&&D[i+1]===c[1]&&D[i+2]===c[2]}
+function variant(cls,back){var p=CP[cls]||CP.savasci,key=(p.cl?cls:'savasci')+(back?'_b':'');if(VAR[key])return VAR[key];if(!ok.soldier)return IM.soldier;if(!p.cl&&!back)return IM.soldier;
+  try{var im=IM.soldier,W=im.width,H=im.height,cv=document.createElement('canvas');cv.width=W;cv.height=H;var g=cv.getContext('2d');g.drawImage(im,0,0);var d=g.getImageData(0,0,W,H),D=d.data,i,j;
+    if(back){var O=new Uint8ClampedArray(D);
+      for(i=0;i<O.length;i+=4){if(O[i+3]<10)continue;var face=0;
+        if(same(O,i,SKIN[0])){D[i]=HB[0];D[i+1]=HB[1];D[i+2]=HB[2];continue}
+        if(same(O,i,SKIN[1])||same(O,i,FACE[0])||same(O,i,FACE[1])){D[i]=HD[0];D[i+1]=HD[1];D[i+2]=HD[2];continue}
+        if(O[i]===255&&O[i+1]===255&&O[i+2]===255){var px=(i/4)%W,py=((i/4)/W)|0;for(var dy=-1;dy<=1&&!face;dy++)for(var dx=-1;dx<=1;dx++){var q=((py+dy)*W+(px+dx))*4;if(q>=0&&q<O.length&&(same(O,q,SKIN[0])||same(O,q,SKIN[1])||same(O,q,FACE[0]))){face=1;break}}
+          if(face){D[i]=HD[0];D[i+1]=HD[1];D[i+2]=HD[2]}}}
+}
+    if(p.cl)for(i=0;i<D.length;i+=4){if(D[i+3]<10)continue;var r=D[i],gg=D[i+1],b=D[i+2];
       for(j=0;j<CLOTH.length;j++)if(r===CLOTH[j][0]&&gg===CLOTH[j][1]&&b===CLOTH[j][2]){D[i]=p.cl[j][0];D[i+1]=p.cl[j][1];D[i+2]=p.cl[j][2];break}
       if(j<CLOTH.length)continue;
       for(j=0;j<ARM.length;j++)if(r===ARM[j][0]&&gg===ARM[j][1]&&b===ARM[j][2]){D[i]=p.ar[j][0];D[i+1]=p.ar[j][1];D[i+2]=p.ar[j][2];break}}
-    g.putImageData(d,0,0);VAR[cls]=cv;return cv}catch(e){return IM.soldier}}
+    if(back)for(i=0;i<D.length;i+=4){if(D[i+3]<10)continue;D[i]=D[i]*.92;D[i+1]=D[i+1]*.92;D[i+2]=D[i+2]*.94}/* sırt hafif gölgede */
+    g.putImageData(d,0,0);VAR[key]=cv;return cv}catch(e){return IM.soldier}}
 /* ---- kahraman (sen ve diğer oyuncular): st her karakterin kendi animasyon durumu ---- */
 var HS={an:'idle',t0:0,atkOn:0,ai:0,hurtT:-9,lastF:0};
 function hero(c,x,y,o,st){if(!ok.soldier)return false;st=st||HS;var t=o.t,k='soldier',p=CP[o.cls]||CP.savasci,A=SH[k].A,fr,an;
   if(o.atk&&!st.atkOn){st.ai=((st.ai||0)+1)%p.atk.length;st.atkT=t}st.atkOn=!!o.atk;
   if((o.flash||0)>.25&&(st.lastF||0)<=.25)st.hurtT=t;st.lastF=o.flash||0;
-  var fx=o.fx||0;if(fx<-.05)st.flip=true;else if(fx>.05)st.flip=false;
+  var fx=o.fx||0,fy=o.fy||0;if(fx<-.05)st.flip=true;else if(fx>.05)st.flip=false;
+  if(o.mv||o.atk){if(fy<-.6)st.back=true;else if(fy>-.35)st.back=false}
   var aa=p.atk[st.ai||0],ad=A[aa][1]/p.af;
   if(o.dead){an='death';fr=pick(st,k,an,t,1);if(fr<0)fr=3}
   else if(st.atkT!=null&&t-st.atkT<ad){an=aa;st.an=an;fr=Math.floor((t-st.atkT)*p.af)}
@@ -54,7 +66,7 @@ function hero(c,x,y,o,st){if(!ok.soldier)return false;st=st||HS;var t=o.t,k='sol
   var sc=(o.sc||4)*((p.sc||4)/4);
   c.save();c.fillStyle='rgba(0,0,0,.3)';c.beginPath();c.ellipse(x,y-2,16*sc/4,5*sc/4,0,0,6.283);c.fill();c.restore();
   if(p.glow&&an===aa){var e=(t-st.atkT)/ad,hx=x+(st.flip?-1:1)*sc*7,hy=y-sc*10,rr=sc*(3+6*Math.sin(Math.min(1,e)*Math.PI));c.save();var gr=c.createRadialGradient(hx,hy,0,hx,hy,rr*2.2);gr.addColorStop(0,p.glow+'.85)');gr.addColorStop(1,p.glow+'0)');c.fillStyle=gr;c.fillRect(hx-rr*2.2,hy-rr*2.2,rr*4.4,rr*4.4);c.restore()}
-  return blit(c,k,an,fr,x,y-1,sc,st.flip,o.alpha,o.flash>0?o.flash*.8:0,variant(o.cls))}
+  return blit(c,k,an,fr,x,y-1,sc,st.flip,o.alpha,o.flash>0?o.flash*.8:0,variant(o.cls,!!st.back))}
 /* ---- canavar ---- */
 var dying=[];
 function mon(c,m,t,px,py){var k=MONT[m.type];if(!k||!ok[k])return false;var st=m._tr||(m._tr={an:'idle',t0:t,lh:m.hp,la:m.atkT||0,ht:-9,at:-9});st.seen=t;
