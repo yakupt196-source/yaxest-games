@@ -10,7 +10,7 @@ const TTL = { pt: 60e3, tr: 60e3, du: 60e3 }, WEEK = 7 * 864e5;
 /* Ortak veri (profil, klan, takma ad, DM, sıralama) merkezsizdir: her anahtar, adının özetine göre 5 dünyadan birinde tutulur
    (shard). Herhangi bir dünya, sahibi olan dünyaya /kv ile sorar; tek hata noktası ve tek yük merkezi yoktur.
    Eski veri Dünya 1'de duruyorsa okuma bulamayınca oraya da bakar (taşıma gerekmez). Canlı olanlar dünyaya özel kalır. */
-const SHARED = k => /^(u:|c:|nk:|d:|ban:|mt:|adm:|sn:|ak:)/.test(k) || k === 'cidx' || k === 'lb' || k === 'rp' || k === 'bell' || k === 'bidx' || k === 'alog' || k === 'mkx' || k === 'evx';
+const SHARED = k => /^(u:|c:|nk:|d:|ban:|mt:|adm:|sn:|ak:|sus:)/.test(k) || k === 'cidx' || k === 'lb' || k === 'rp' || k === 'bell' || k === 'bidx' || k === 'susx' || k === 'alog' || k === 'mkx' || k === 'evx';
 const shardOf = k => { let h = 2166136261; for (let i = 0; i < k.length; i++) { h ^= k.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return (h % WORLDS) + 1; };
 const KINDS = ['fr', 'pt', 'tr', 'du', 'cl', 'gf'];
 const WAGERS = [0, 100, 500, 1000, 5000];
@@ -152,7 +152,7 @@ export class World {
       case 'p': return this.pos(ws, a, m, now);
       case 'c': return this.chat(ws, a, m, now);
       case 'sn': return this.snap(ws, a, m, now);
-      case 'aa': return this.admAck(a, m);
+      case 'aa': return this.admAck(ws, a, m);
       case 'em': { if (now - (a.et || 0) < 800) return; const e = int(m.e, 0, 11); this.setA(ws, x => { x.et = now; }); const o = { t: 'em', id: a.id, e }; this.snd(ws, o); this.bc(o, ws); return; }
       case 'sb': { if (now - (a.sbt || 0) < 300) return; const x = int(m.x, 0, 20000), y = int(m.y, 0, 20000), vx = int(m.vx, -700, 700), vy = int(m.vy, -700, 700); this.setA(ws, q => { q.sbt = now; }); this.bc({ t: 'sb', id: a.id, x, y, vx, vy }, ws); return; }
       case 'sh': { if (now - (a.sht || 0) < 150) return; this.setA(ws, q => { q.sht = now; }); const to = this.byId(String(m.to || '')); if (to && to !== ws) this.snd(to, { t: 'sh', id: a.id, n: a.nick }); return; }
@@ -393,11 +393,24 @@ export class World {
     const mp = (o, re, n) => { const r = {}; if (o && typeof o === 'object') for (const k of Object.keys(o).slice(0, n)) if (re.test(k)) { const v = int(o[k], 0, 1e9); if (v) r[k] = v; } return r; };
     const ls = (o, n) => (o && typeof o === 'object' ? Object.keys(o).filter(k => /^\w{1,16}:\d{1,2}$/.test(k) && o[k]).slice(0, n) : []);
     const o = { cls: clean(d.cls, 14), lv: int(d.lv, 1, 999), xp: int(d.xp, 0, 1e12), gold: int(d.gold, 0, 1e12), jt: int(d.jt, 0, 1e12), wt: int(d.wt, 0, 99), at: int(d.at, 0, 99), mats: mp(d.mats, /^\w{1,16}$/, 60), rn: mp(d.rn, /^\w{1,16}$/, 40), ow: ls(d.ow, 80), oz: ls(d.oz, 80), pe: mp(d.pe, /^\w{1,16}$/, 40) };
+    const pv = await this.g('sn:' + a.pk, null), inc = a.inc || 0; this.setA(ws, x => { x.inc = 0; });
     await this.s('sn:' + a.pk, { t: now, w: this.me(), n: a.nick, d: o });
+    /* Akla yatkınlık denetimi: altın/seviye oyunda kazanılabilecek hızın çok üstündeyse hesap karantinaya alınır (pazar + takas kapanır, yönetici görür). */
+    const why = [];
+    if (d.lv > 150) why.push('seviye ' + d.lv);
+    if (o.gold > 5e5 + o.lv * o.lv * 1e4) why.push('altın ' + o.gold + ' (Sv ' + o.lv + ')');
+    if (pv && pv.d) {
+      const h = Math.max(.03, (now - pv.t) / 36e5), dg = o.gold - pv.d.gold - inc, cap = 1e5 + h * (1e5 + o.lv * 8e3);
+      if (dg > cap) why.push('+' + dg + ' altın / ' + h.toFixed(2) + ' sa');
+      if (pv.d.lv >= 10 && o.lv - pv.d.lv > 3 + h * 12) why.push('Sv ' + pv.d.lv + '→' + o.lv + ' / ' + h.toFixed(2) + ' sa');
+    }
+    if (why.length && !(await this.g('sus:' + a.pk, null))) { await this.s('sus:' + a.pk, { t: now, n: a.nick, why: why.join(', ') }); const sx = await this.g('susx', {}); sx[a.pk] = { n: a.nick, t: now, why: why.join(', ').slice(0, 120) }; const ks = Object.keys(sx); if (ks.length > 200) delete sx[ks[0]]; await this.s('susx', sx); await this.alog({ op: '🛡 karantina', pk: a.pk, n: a.nick, d: why.join(', ') }); }
   }
-  async admAck(a, m) {
+  async susp(pk) { if (!pk) return null; const v = await this.g('sus:' + pk, null); return v && !v.ok ? v : null; }
+  async admAck(ws, a, m) {
     const id = clean(m.id, 12); if (!id) return;
     const q = await this.g('adm:' + a.pk, []), r = q.filter(x => x.id !== id);
+    const it = q.find(x => x.id === id); if (it && it.g > 0) this.setA(ws, x => { x.inc = (x.inc || 0) + it.g; });
     if (r.length !== q.length) { if (r.length) await this.s('adm:' + a.pk, r); else await this.del('adm:' + a.pk); await this.alog({ op: 'teslim', pk: a.pk, n: a.nick, d: id }); }
   }
   async alog(e) { const L = await this.g('alog', []); L.push({ t: Date.now(), ...e }); await this.s('alog', L.slice(-200)); }
@@ -408,14 +421,16 @@ export class World {
   async admop(b) {
     const now = Date.now(), by = clean(b.by, 40), op = b.op;
     if (op === 'bans') return this.js({ bans: await this.g('bidx', {}) });
+    if (op === 'sus') return this.js({ sus: await this.g('susx', {}) });
     if (op === 'log') return this.js({ log: (await this.g('alog', [])).slice(-100).reverse() });
     if (op === 'ann') { const m = clean(b.m, 140); if (!m) return this.js({ err: 'Boş duyuru' }); await this.alog({ by, op: 'duyuru', d: m }); return this.js({ live: { all: true, send: { t: 'sys', m: '📢 ' + m } } }); }
     const pk = await this.resolvePk(b.q); if (!pk) return this.js({ err: 'Oyuncu bulunamadı' });
     const prof = await this.g('u:' + pk, null), nick = (prof && prof.n) || clean(b.q, 16);
-    if (op === 'find') return this.js({ pk, n: nick, cl: prof && prof.cl || null, w: prof && prof.w || 0, l: prof && prof.l || 0, sn: await this.g('sn:' + pk, null), ban: await this.g('ban:' + pk, null), mt: await this.g('mt:' + pk, 0), q: await this.g('adm:' + pk, []) });
+    if (op === 'find') return this.js({ pk, n: nick, cl: prof && prof.cl || null, w: prof && prof.w || 0, l: prof && prof.l || 0, sn: await this.g('sn:' + pk, null), ban: await this.g('ban:' + pk, null), mt: await this.g('mt:' + pk, 0), sus: await this.g('sus:' + pk, null), q: await this.g('adm:' + pk, []) });
     if (op === 'ban') { const mins = int(b.mins, 0, 525600), reason = clean(b.reason, 120), until = mins ? now + mins * 60000 : 0; await this.s('ban:' + pk, { until, reason, at: now, by });
       const ix = await this.g('bidx', {}); ix[pk] = { n: nick, until, reason, at: now }; await this.s('bidx', ix); await this.alog({ by, op: 'ban', pk, n: nick, d: (mins ? mins + ' dk' : 'kalıcı') + ' ' + reason });
       return this.js({ pk, live: { pk, kick: 1, send: { t: 'ban', m: reason, until } } }); }
+    if (op === 'unsus') { await this.s('sus:' + pk, { ok: 1, t: now, by }); const sx = await this.g('susx', {}); delete sx[pk]; await this.s('susx', sx); await this.alog({ by, op: 'karantina kalktı', pk, n: nick }); return this.js({ pk }); }
     if (op === 'unban') { await this.del('ban:' + pk); const ix = await this.g('bidx', {}); delete ix[pk]; await this.s('bidx', ix); await this.alog({ by, op: 'ban kalktı', pk, n: nick }); return this.js({ pk }); }
     if (op === 'mute') { const mins = int(b.mins, 1, 43200), until = now + mins * 60000; await this.s('mt:' + pk, until); await this.alog({ by, op: 'susturma', pk, n: nick, d: mins + ' dk' }); return this.js({ pk, live: { pk, mu: until, send: { t: 'sys', m: 'Yönetici seni ' + mins + ' dakika susturdu.' } } }); }
     if (op === 'unmute') { await this.del('mt:' + pk); await this.alog({ by, op: 'susturma kalktı', pk, n: nick }); return this.js({ pk, live: { pk, mu: 0, send: { t: 'sys', m: 'Susturman kaldırıldı.' } } }); }
@@ -454,9 +469,11 @@ export class World {
     S.L = S.L.filter(l => { if (now - l.t < EXP) return true; const q = Qf(l.s); if (q.it.length < 30) q.it.push(l.k + (l.n > 1 ? '#' + l.n : '')); return false; });
     const pk = String(b.pk || ''), out = { ok: 1, a: b.a, q: b.q };
     const band = f => [Math.max(1, Math.ceil(f * .3)), Math.floor(f * 3)];
+    /* Adil fiyat istemciden gelir; geçmişte en az 3 satış varsa medyanın 2 katını aşamaz (fahiş ilanla dolandırıcılığa karşı). */
+    const med = k => { const h = (S.H[k] || []).slice().sort((x, y) => x - y); return h.length >= 3 ? h[h.length >> 1] : 0; };
+    const fair = (k, f, n) => { const m = med(k); return m ? Math.max(1, Math.min(f, m * n * 2)) : f; };
     if (b.a === 'add') {
-      const k = String(b.ik || ''), f = int(b.f, 1, 5e7), pr = int(b.pr, 1, 2e8), [lo, hi] = band(f);
-      const n = k[0] === 'm' ? int(b.n, 1, 9999) : 1;
+      const k = String(b.ik || ''), n = k[0] === 'm' ? int(b.n, 1, 9999) : 1, f = fair(k, int(b.f, 1, 5e7), n), pr = int(b.pr, 1, 2e8), [lo, hi] = band(f);
       if (!/^[mrwze]:[\w:]{1,24}$/.test(k)) out.ok = 0, out.e = 'Geçersiz eşya.';
       else if (pr < lo || pr > hi) out.ok = 0, out.e = 'Fiyat ' + lo + ' – ' + hi + ' arasında olmalı.';
       else if (S.L.filter(l => l.s === pk).length >= 8) out.ok = 0, out.e = 'En fazla 8 ilanın olabilir.';
@@ -473,7 +490,7 @@ export class World {
       if (i < 0) out.ok = 0, out.e = 'İlan bulunamadı.'; else { const l = S.L.splice(i, 1)[0], q = Qf(pk); if (q.it.length < 30) q.it.push(l.k + (l.n > 1 ? '#' + l.n : '')); }
     } else if (b.a === 'reprice') {
       const l = S.L.find(x => x.id === String(b.id || '') && x.s === pk), pr = int(b.pr, 1, 2e8);
-      if (!l) out.ok = 0, out.e = 'İlan bulunamadı.'; else { const [lo, hi] = band(l.f); if (pr < lo || pr > hi) out.ok = 0, out.e = 'Fiyat ' + lo + ' – ' + hi + ' arasında olmalı.'; else l.pr = pr; }
+      if (!l) out.ok = 0, out.e = 'İlan bulunamadı.'; else { const [lo, hi] = band(fair(l.k, l.f, l.n || 1)); if (pr < lo || pr > hi) out.ok = 0, out.e = 'Fiyat ' + lo + ' – ' + hi + ' arasında olmalı.'; else l.pr = pr; }
     } else if (b.a === 'collect') {
       const q = S.Q[pk]; if (q && !q.d && (q.g > 0 || q.it.length)) { q.d = { c: rid(8), g: q.g, it: q.it, n: q.sold || 0 }; q.g = 0; q.it = []; q.sold = 0; }
       if (q && q.d) out.d = q.d;
@@ -492,7 +509,9 @@ export class World {
     const map = { mkq: 'q', mkl: 'add', mkb: 'buy', mkc: 'cancel', mkp: 'reprice', mkk: 'collect', mka: 'ack', mkv: 'verify' };
     const b = { a: map[m.t], pk: a.pk, sn: a.nick, ik: m.k, n: m.n, f: m.f, pr: m.pr, id: m.id, c: m.c, q: int(m.q, 0, 1e9), op: 'mk', k: 'mkx' };
     if (b.a === 'add' && bad(clean(a.nick, 16))) b.sn = 'Oyuncu';
+    if ((b.a === 'add' || b.a === 'buy') && await this.susp(a.pk)) return this.snd(ws, { t: 'mkr', ok: 0, a: b.a, q: b.q, e: '🛡 Hesabın güvenlik incelemesinde: pazar geçici olarak kapalı. Hata olduğunu düşünüyorsan yöneticiye yaz.' });
     let r; try { const w = shardOf('mkx'); r = w === this.me() ? await this.mkApply(b) : await (await this.kv(w, b)).json(); } catch (e) { return this.snd(ws, { t: 'mkr', ok: 0, a: b.a, q: b.q, e: 'Pazara şu an ulaşılamıyor.' }); }
+    if (b.a === 'collect' && r.d && r.d.g > 0) this.setA(ws, x => { x.inc = (x.inc || 0) + r.d.g; });
     r.t = 'mkr'; r.me = a.pk; this.snd(ws, r);
   }
 
@@ -547,12 +566,14 @@ export class World {
     if (m.t === 'to') { const c = cleanOffer(m.g, m.it); T[s].g = c.g; T[s].it = c.it; T.a.lk = T.b.lk = T.a.ok = T.b.ok = 0; }
     else if (m.t === 'tl') { T[s].lk = T[s].lk ? 0 : 1; T.a.ok = T.b.ok = 0; }
     else if (m.t === 'tc') {
-      if (!(T.a.lk && T.b.lk)) return; T[s].ok = 1;
+      if (!(T.a.lk && T.b.lk)) return;
+      for (const x of ['a', 'b']) { const w = this.byId(T[x].id), pk = w && this.A(w).pk; if (pk && await this.susp(pk)) return this.tradeCancel(a.tr, '🛡 ' + T[x].n + ' hesabı güvenlik incelemesinde, takas yapılamaz.'); }
+      T[s].ok = 1;
       if (T.a.ok && T.b.ok) {
         const day = Math.floor(Date.now() / 864e5), vol = T.a.g + T.b.g, lim = [];
         for (const x of ['a', 'b']) { const w = this.byId(T[x].id), pk = w && this.A(w).pk; if (!pk) continue; const k = 'tv:' + pk, v = await this.g(k, null), cur = v && v.d === day ? v : { d: day, n: 0, g: 0 }; cur.n++; cur.g += vol; if (cur.n > 40 || cur.g > 1000000) lim.push(T[x].n); else await this.s(k, cur); }
         if (lim.length) return this.tradeCancel(a.tr, 'Günlük takas sınırı aşıldı (' + lim.join(', ') + '). Yarın tekrar dene.');
-        for (const x of ['a', 'b']) { const w = this.byId(T[x].id), y = x === 'a' ? 'b' : 'a'; if (w) { this.setA(w, z => { z.tr = null; }); this.snd(w, { t: 'td', give: { g: T[x].g, it: T[x].it }, get: { g: T[y].g, it: T[y].it }, fn: T[y].n }); } }
+        for (const x of ['a', 'b']) { const w = this.byId(T[x].id), y = x === 'a' ? 'b' : 'a'; if (w) { this.setA(w, z => { z.tr = null; z.inc = (z.inc || 0) + (T[y].g || 0); }); this.snd(w, { t: 'td', give: { g: T[x].g, it: T[x].it }, get: { g: T[y].g, it: T[y].it }, fn: T[y].n }); } }
         await this.state.storage.delete('tr:' + a.tr); return;
       }
     }
