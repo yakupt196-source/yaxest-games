@@ -30,6 +30,7 @@ var CP={
  tank:{cl:[[46,74,140],[70,104,180],[32,52,104]],ar:[[150,128,74],[112,92,52],[214,190,120],[170,146,84],[190,166,96],[228,210,150]],atk:['a2'],af:13,wf:9,glow:null},
  buyucu:{cl:[[84,52,140],[118,80,184],[60,36,104]],ar:[[120,104,150],[86,72,118],[190,176,214],[140,124,170],[156,140,184],[206,194,226]],atk:['a1'],af:15,wf:10,glow:'rgba(186,120,255,'},
  sifaci:{cl:[[46,120,80],[70,160,108],[32,90,58]],ar:[[150,170,150],[112,134,114],[214,228,212],[170,188,170],[186,204,186],[226,238,224]],atk:['a1'],af:15,wf:10,glow:'rgba(110,240,160,'},
+ kurucu:{cl:[[214,206,190],[240,234,220],[170,160,144]],ar:[[206,160,52],[158,114,28],[255,226,120],[222,178,66],[236,194,86],[255,238,160]],atk:['a1'],af:18,wf:11,glow:null},
  suikastci:{cl:[[44,38,64],[66,58,92],[30,26,44]],ar:[[70,72,86],[50,52,64],[118,120,136],[84,86,100],[96,98,112],[140,142,156]],atk:['a3'],af:24,wf:13,glow:null}};
 var VAR={};
 /* back=true: arka görünüş — yüz, saç ve gözler kaskın arka yüzü olur (paket yalnız yan çizim içerdiği için üretiliyor) */
@@ -57,7 +58,7 @@ function hero(c,x,y,o,st){if(!ok.soldier)return false;st=st||HS;var t=o.t,k='sol
   if((o.flash||0)>.25&&(st.lastF||0)<=.25)st.hurtT=t;st.lastF=o.flash||0;
   var fx=o.fx||0,fy=o.fy||0;if(fx<-.05)st.flip=true;else if(fx>.05)st.flip=false;
   if(o.mv||o.atk){if(fy<-.6)st.back=true;else if(fy>-.35)st.back=false}
-  var aa=p.atk[st.ai||0],ad=A[aa][1]/p.af;
+  var aa=p.atk[(st.ai||0)%p.atk.length],ad=A[aa][1]/p.af;
   if(o.dead){an='death';fr=pick(st,k,an,t,1);if(fr<0)fr=3}
   else if(st.atkT!=null&&t-st.atkT<ad){an=aa;st.an=an;fr=Math.floor((t-st.atkT)*p.af)}
   else if(t-(st.hurtT==null?-9:st.hurtT)<.3){an='hurt';fr=pick(st,k,an,t,1);if(fr<0)fr=3}
@@ -66,7 +67,8 @@ function hero(c,x,y,o,st){if(!ok.soldier)return false;st=st||HS;var t=o.t,k='sol
   var sc=(o.sc||4)*((p.sc||4)/4);
   c.save();c.fillStyle='rgba(0,0,0,.3)';c.beginPath();c.ellipse(x,y-2,16*sc/4,5*sc/4,0,0,6.283);c.fill();c.restore();
   if(p.glow&&an===aa){var e=(t-st.atkT)/ad,hx=x+(st.flip?-1:1)*sc*7,hy=y-sc*10,rr=sc*(3+6*Math.sin(Math.min(1,e)*Math.PI));c.save();var gr=c.createRadialGradient(hx,hy,0,hx,hy,rr*2.2);gr.addColorStop(0,p.glow+'.85)');gr.addColorStop(1,p.glow+'0)');c.fillStyle=gr;c.fillRect(hx-rr*2.2,hy-rr*2.2,rr*4.4,rr*4.4);c.restore()}
-  var r=blit(c,k,an,fr,x,y-1,sc,st.flip,o.alpha,o.flash>0?o.flash*.8:0,variant(o.cls,!!st.back));
+  var r=blit(c,k,an,fr,x,y-1,sc,st.flip,o.alpha,o.flash>0?o.flash*.8:0,variant(o.founder?'kurucu':o.cls,!!st.back));
+  if(r&&o.founder&&!o.dead)spark(c,x,y,sc,t);
   if(r&&st.back&&!o.dead)bag(c,x,y-1,sc,st.flip,an==='walk'?(fr%4<2?0:1):0,o.alpha);
   return r}
 /* arkadan görünüşte sırt çantası: kahverengi gövde, kapak, altın toka, omuz kayışları */
@@ -94,5 +96,24 @@ function post(c,t){for(var i=dying.length-1;i>=0;i--){var m=dying[i],st=m._tr;if
   if(!m.dead){if(t-(st.seen||t)>3){dying.splice(i,1)}continue}
   if(st.dt==null)st.dt=t;var k=MONT[m.type],e=t-st.dt,A=SH[k].A.death,fr=Math.floor(e*A[2]);if(e>1.3){dying.splice(i,1);continue}
   blit(c,k,'death',Math.min(fr,A[1]-1),m.x,m.y+m.sz*.6,st.sc||3,st.fl,e>.8?Math.max(0,1-(e-.8)/.5):null,0)}}
-window.YTR={dbg:HS,hero:hero,mon:mon,post:post,ready:function(k){return !!ok[k||'soldier']},MONT:MONT};
+/* kurucu: altın kıvılcımlar */
+function spark(c,x,y,sc,t){c.save();for(var i=0;i<4;i++){var a=t*1.3+i*1.57,ph=(t*.7+i*.25)%1,px=x+Math.cos(a)*sc*7,py=y-sc*(4+ph*16);c.globalAlpha=(1-ph)*.85;c.fillStyle=i%2?'#ffe38a':'#fff6c8';c.fillRect(Math.round(px),Math.round(py),Math.max(2,sc/2),Math.max(2,sc/2))}c.restore()}
+/* önizleme: karakter oluşturma ve karakter ekranında canlı (bekleme + ara sıra saldırı) */
+function preview(cv,get){if(!cv)return;if(cv._trLoop)cv._trGet=get;else{cv._trGet=get;cv._trLoop=1;var st={},t0=performance.now();
+  (function loop(){if(!cv.isConnected){cv._trLoop=0;return}var o=cv._trGet()||{},g=cv.getContext('2d'),t=(performance.now()-t0)/1000;g.clearRect(0,0,cv.width,cv.height);
+    var sc=Math.max(3,Math.floor(Math.min(cv.width/26,cv.height/30))),ph=t%3.2;
+    if(ok.soldier)hero(g,cv.width/2,cv.height-10,{cls:o.cls,founder:o.founder,t:t,fx:1,mv:ph>2.2&&ph<2.9,atk:ph>1.4&&ph<1.5,sc:sc},st);
+    requestAnimationFrame(loop)})()}}
+/* portre: sınıf renginde kask/yüz kırpması (HUD avatarı) */
+var PC={savasci:'#7a2a2a',tank:'#2c4a8c',buyucu:'#4d2e86',sifaci:'#246a46',suikastci:'#2a2438',kurucu:'#8a6a1c'};
+function portrait(cls,founder,size){if(!ok.soldier)return null;var key=founder?'kurucu':cls,im=variant(key,false),cv=document.createElement('canvas');size=size||96;cv.width=cv.height=size;var g=cv.getContext('2d');
+  var gr=g.createRadialGradient(size/2,size*.4,2,size/2,size/2,size*.7);gr.addColorStop(0,'#f3e6c4');gr.addColorStop(1,PC[key]||PC.savasci);g.fillStyle=gr;g.fillRect(0,0,size,size);
+  g.imageSmoothingEnabled=false;g.drawImage(im,28,12,24,24,0,size*.06,size,size);return cv.toDataURL()}
+/* YH: eski YL.hero çağrılarının yerine — animasyonlu karakter açıksa onu, değilse eski çizimi kullanır */
+var WST=typeof WeakMap!=='undefined'?new WeakMap():null;
+window.YHero=function(c,x,y,ap,t,mv,scl,cls,fx){try{var on=window.YPX&&YPX.pk&&YPX.pk()==='soldier'&&ok.soldier;
+  if(on){var d=window.__yd,me=d&&d.P&&ap&&ap===d.P.ap,cl=cls||(me?d.P.cls:(ap&&ap.cl))||'savasci',st=null;if(WST&&ap){st=WST.get(ap);if(!st){st={};WST.set(ap,st)}}
+    return hero(c,x,y,{cls:cl,founder:!!(ap&&ap.fd),t:t||performance.now()/1000,mv:!!mv,fx:fx==null?1:fx,sc:Math.max(2,Math.round(4*(scl||1)))},st||{})}
+  if(window.YL)YL.hero(c,x,y,ap,t,mv,scl)}catch(e){}};
+window.YTR={dbg:HS,hero:hero,preview:preview,portrait:portrait,onReady:function(f){if(ok.soldier)f();else IM.soldier.addEventListener('load',function(){setTimeout(f,0)})},mon:mon,post:post,ready:function(k){return !!ok[k||'soldier']},MONT:MONT};
 })();

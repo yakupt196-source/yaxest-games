@@ -2,7 +2,7 @@
    Karakteri olan oyuncu girişte bu ekranı görür: sahnede piksel kahramanı, büyük OYNA düğmesi, dünya seçimi,
    alt sekmeler (Görünüm, Sınıf, Haberler, Mağaza, Ayarlar). Önce telefon (yatay ve dikey), masaüstünde de çalışır. */
 (function(){
-var L=null,raf=0,sheet=null;
+var L=null,raf=0,sheet=null,LST={};
 function $(s){return L.querySelector(s)}
 function esc(s){return String(s==null?'':s).replace(/[<>&"]/g,function(c){return{'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]})}
 function api(){return window.__lb}
@@ -64,13 +64,13 @@ function open(){var a=api();if(!a||!a.P())return;build();var P=a.P(),Y=a.Y,c=Y.C
   var j=0;try{j=YX.coins()}catch(e){}$('#lbj').textContent='💎 '+fmt(P.gem|0);$('#lbj').title='Elmas';$('#lbj').onclick=function(){if(window.YSH)YSH.open('gem')};$('#lbg').onclick=function(){if(window.YSH)YSH.open('hot')};$('#lbwn').textContent='Dünya: '+wname(curW());
   $('#lbcls').innerHTML=Object.keys(Y.CLASSES).map(function(k){var q=Y.CLASSES[k];return'<button type="button" data-k="'+k+'" aria-pressed="'+(k===P.cls)+'" title="'+esc(q.n)+'">'+q.ic+'</button>'}).join('');
   L.querySelectorAll('#lbcls button').forEach(function(b){b.onclick=function(){a.switchCls(b.dataset.k);a.save();open()}});
-  try{var pc=$('#lbpt').getContext('2d');pc.clearRect(0,0,44,44);pc.save();pc.beginPath();pc.arc(22,22,21,0,6.3);pc.clip();YL.hero(pc,22,66,P.ap,0,false,.78);pc.restore()}catch(e){}
+  try{var pc=$('#lbpt').getContext('2d');pc.clearRect(0,0,44,44);pc.save();pc.beginPath();pc.arc(22,22,21,0,6.3);pc.clip();YL.hero(pc,22,66,P.ap,0,false,.78);pc.restore();if(window.YTR&&YPX.pk()==='soldier'){var _pt=YTR.portrait(P.cls,!!(P.ap&&P.ap.fd),44);if(_pt){var _im=new Image();_im.onload=function(){pc.clearRect(0,0,44,44);pc.save();pc.beginPath();pc.arc(22,22,21,0,6.3);pc.clip();pc.drawImage(_im,0,0,44,44);pc.restore()};_im.src=_pt}}}catch(e){}
   var nb=$('#lbn3');try{nb.classList.toggle('dot',!!(window.YGZ&&YGZ.unread&&YGZ.unread()))}catch(e){}
   L.classList.add('on');cancelAnimationFrame(raf);var t0=performance.now();var lt=0;(function loop(){raf=requestAnimationFrame(loop);var n=performance.now();if(document.hidden||n-lt<40)return;lt=n;draw((n-t0)/1000)})()}
 function fmt(n){n=Math.round(n);return n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e4?Math.round(n/1e3)+'B':String(n)}
 function draw(t){var cv=$('#lbhero');if(!cv)return;var c=cv.getContext('2d'),P=api().P();if(!P)return;c.clearRect(0,0,cv.width,cv.height);c.imageSmoothingEnabled=false;
   /* yavaşça dönen kahraman: önce bize bakar, sonra iki yana döner, ara ara yürür */var ph=(t%8)/8,fx=ph<.5?0:ph<.75?1:-1,mv=(ph>.5&&ph<.62)||(ph>.75&&ph<.87);
-  try{if(window.YPX&&YPX.want()){c.save();c.scale(1.6,1.6);YPX.hero(c,37.5,78,{cls:P.cls,ap:P.ap,fx:fx,fy:fx?0:1,mv:mv,t:t});c.restore()}else{YL.hero(c,60,120,P.ap,t,mv,1.15)}}catch(e){}}
+  try{if(window.YTR&&YTR.ready()&&YPX.pk()==='soldier'){YTR.hero(c,60,124,{cls:P.cls,founder:!!(P.ap&&P.ap.fd),fx:fx||1,fy:fx?0:1,mv:mv,t:t,sc:6},LST)}else if(window.YPX&&YPX.want()){c.save();c.scale(1.6,1.6);YPX.hero(c,37.5,78,{cls:P.cls,ap:P.ap,fx:fx,fy:fx?0:1,mv:mv,t:t});c.restore()}else{YL.hero(c,60,120,P.ap,t,mv,1.15)}}catch(e){}}
 function close(){if(L){L.classList.remove('on');hide()}cancelAnimationFrame(raf)}
 function show(html){$('#lbsh').innerHTML=html;$('#lbsheet').classList.add('on');var x=$('#lbsh h2 button');if(x)x.onclick=hide}
 function hide(){if(L)$('#lbsheet').classList.remove('on')}

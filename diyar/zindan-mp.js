@@ -82,7 +82,7 @@ function left(){var g=G(),dg=g&&g.dg;if(!dg)return;if(dg.cl)send('lv',1,dg.cl);e
 function ents(list,ctx,t){var g=G();if(!g||!g.dg)return;var dt=1/60;
   for(var id in rp){(function(r){var k=.18;r.x+=(r.tx-r.x)*k;r.y+=(r.ty-r.y)*k;var R=ro[r.id]||{},ap=R.ap||(window.YL&&YL.def());
     list.push({y:r.y,f:function(){var x=r.x,y=r.y;ctx.save();if(r.dead)ctx.globalAlpha=.4;ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(x,y+22,20,8,0,0,6.28);ctx.fill();
-      try{YL.hero(ctx,x,y+21,ap,t,!!r.mv,1)}catch(e){}try{if(ap&&ap.body!=='svg')YA.weapon(ctx,R.cls||ap.cl||'savasci',x,y-2,r.fa||0,0,t,0,ap.sk,ap.tc,!!r.mv,ap)}catch(e){}
+      try{YHero(ctx,x,y+21,ap,t,!!r.mv,1,R.cls||(ap&&ap.cl),Math.cos(r.fa||0))}catch(e){}try{if(!(window.YPX&&YPX.pk()==='soldier')&&ap&&ap.body!=='svg')YA.weapon(ctx,R.cls||ap.cl||'savasci',x,y-2,r.fa||0,0,t,0,ap.sk,ap.tc,!!r.mv,ap)}catch(e){}
       var ty=y+15+(window.YL?YL.topY(ap):-70);try{YA.plate(ctx,x,ty,'🤝 '+(R.n||'Arkadaş')+(R.lv?' · Sv'+R.lv:''),'#7be07b')}catch(e){}
       ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(x-22,ty+6,44,5);ctx.fillStyle=r.dead?'#777':'#5be39a';ctx.fillRect(x-22,ty+6,44*Math.max(0,Math.min(1,r.hp||0)),5);ctx.restore()}})})(rp[id])}}
 window.YDG={alive:alive,hand:hand,hostStart:hostStart,hTick:hTick,cTick:cTick,tgt:tgt,hurtR:hurtR,hit:hit,left:left,ents:ents,dbg:{rp:function(){return rp},snap:snap,apply:apply,ro:function(){return ro}}};

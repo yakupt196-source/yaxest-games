@@ -177,11 +177,11 @@ function cvTap(ev){if(!room)return;var r=room.cv.getBoundingClientRect(),x=(ev.c
   room.pend=null;room.tx=Math.max(14,Math.min(CW-14,x));room.ty=Math.max(BED.y+4,Math.min(CH-6,y))}
 /* ---- çizim ---- */
 function ico(c,k,x,y,t){if(window.YRA2){YRA2.item(c,k,x,y,t);return}}
-function drawSleeper(c,ap,x,y,sc,t){c.save();c.translate(x,y);c.rotate(-Math.PI/2);try{YL.hero(c,0,0,ap,t,false,sc)}catch(e){}c.restore()}
-function drawStand(c,ap,x,y,t,name){try{YL.hero(c,x,y,ap,t,false,1.05)}catch(e){}if(name){c.font='700 11px "Chakra Petch",sans-serif';c.textAlign='center';c.fillStyle='rgba(14,10,32,.75)';var w=c.measureText(name).width+12;c.fillRect(x-w/2,y+4,w,15);c.fillStyle='#fff';c.fillText(name,x,y+15)}}
+function drawSleeper(c,ap,x,y,sc,t){c.save();c.translate(x,y);c.rotate(-Math.PI/2);try{YHero(c,0,0,ap,t,false,sc)}catch(e){}c.restore()}
+function drawStand(c,ap,x,y,t,name){try{YHero(c,x,y,ap,t,false,1.05)}catch(e){}if(name){c.font='700 11px "Chakra Petch",sans-serif';c.textAlign='center';c.fillStyle='rgba(14,10,32,.75)';var w=c.measureText(name).width+12;c.fillRect(x-w/2,y+4,w,15);c.fillStyle='#fff';c.fillText(name,x,y+15)}}
 function drawItemsSorted(c,items,t,extra){var list=items.filter(function(o){return DEC[o.i]&&DEC[o.i].f}).map(function(o){var f=FP[o.i];return{y:(o.y+f[1])*TW,o:o,f:f}}),i;
   list.concat(extra).sort(function(a,b){return a.y-b.y}).forEach(function(q){if(q.fn)q.fn();else{var f=q.f;ico(c,q.o.i,(q.o.x+f[0]/2)*TW,(q.o.y+f[1])*TW-3,t)}})}
-function charFn(c,ap,x,y,t,mv,name,fl){return{y:y,fn:function(){c.save();if(fl<0){c.translate(x,0);c.scale(-1,1);c.translate(-x,0)}try{YL.hero(c,x,y,ap,t,mv,1.0)}catch(e){}c.restore();if(name){c.font='700 10px "Chakra Petch",sans-serif';c.textAlign='center';var w=c.measureText(name).width+10;c.fillStyle='rgba(14,10,32,.75)';c.fillRect(x-w/2,y-62,w,14);c.fillStyle='#fff';c.fillText(name,x,y-52)}}}}
+function charFn(c,ap,x,y,t,mv,name,fl){return{y:y,fn:function(){c.save();if(fl<0){c.translate(x,0);c.scale(-1,1);c.translate(-x,0)}try{YHero(c,x,y,ap,t,mv,1.0)}catch(e){}c.restore();if(name){c.font='700 10px "Chakra Petch",sans-serif';c.textAlign='center';var w=c.measureText(name).width+10;c.fillStyle='rgba(14,10,32,.75)';c.fillRect(x-w/2,y-62,w,14);c.fillStyle='#fff';c.fillText(name,x,y-52)}}}}
 function step(dt){var a=room,sp=118*dt,dx=0,dy=0;if(a.sl)return;
   if(a.keys.u)dy-=1;if(a.keys.d)dy+=1;if(a.keys.l)dx-=1;if(a.keys.r)dx+=1;
   if(!dx&&!dy&&a.tx!=null){var ux=a.tx-a.px,uy=a.ty-a.py,d=Math.hypot(ux,uy);if(d<6){a.tx=null;if(a.pend){var k=a.pend;a.pend=null;useAt(k)}}else{dx=ux/d;dy=uy/d}}
