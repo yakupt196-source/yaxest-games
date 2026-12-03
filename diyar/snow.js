@@ -9,7 +9,7 @@ var balls=[],bits=[],cd=0,btn=null,hud=null,lastT=0,tn=0,smk=[];
 function D(){return window.__yd}
 function on(){return !!(window.YSN&&YSN.on&&YSN.on())}
 function S(){var d=D(),P=d&&d.P;if(!P)return null;var s=P.sb;if(!s||typeof s!=='object')s=P.sb={};s.th=Math.max(0,s.th|0);s.hit=Math.max(0,s.hit|0);s.got=Math.max(0,s.got|0);
-  var dk=new Date().toDateString();if(s.d!==dk){s.d=dk;s.st=0}s.st=s.st|0;return s}
+  var dk=new Date((window.YRT?YRT.now():Date.now())).toDateString();if(s.d!==dk){s.d=dk;s.st=0}s.st=s.st|0;return s}
 function net(){return window.YNet}
 function others(){try{return YNet.on()?YNet.others():{}}catch(e){return {}}}
 function active(){var d=D();return !!(d&&d.G&&d.G.mode==='world'&&on()&&!d.G.dead)}

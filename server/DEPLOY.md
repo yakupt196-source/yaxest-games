@@ -1,6 +1,8 @@
 # Sunucuyu yayına alma (Cloudflare)
 
-Siteyi (GitHub Pages) her `git push` kendisi günceller. Sadece **çok oyunculu sunucu** elle yüklenir.
+Siteyi (GitHub Pages) her `git push` kendisi günceller. **Çok oyunculu sunucu da** Cloudflare'in Git entegrasyonu açık olduğu için her `main` push'unda otomatik yüklenir (3 Aralık 2026'da doğrulandı: canlı Worker kodu repodaki `server/worker.js` ile birebir aynı, değişiklik zamanı push'tan ~2 dk sonra).
+
+Aşağıdaki elle yollar yalnızca otomatik yükleme bozulursa gerekir.
 
 ## Yol A: Cloudflare paneli (en kolay, 2 dakika)
 1. dash.cloudflare.com → **Workers & Pages** → `yaxest-games` Worker'ını aç.
@@ -17,6 +19,11 @@ Repo → Settings → Secrets and variables → Actions → şu ikisini ekle:
 - `CLOUDFLARE_ACCOUNT_ID`
 
 Sonra Actions → **Sunucu** → Run workflow.
+
+## Beta (3 Aralık 2026) sunucu mesajları
+- `sb` / `sh`: kartopu atışı ve isabet bildirimi (hız sınırı 300 ms / 150 ms).
+- `p` mesajında `k`: oyuncu saldırdı (diğer oyuncuların saldırı animasyonu).
+- `akq` / `akc`: Kayıp Kent Esthar günlük fethi. Kayıt `ak:<hesap anahtarı>` (tüm dünyalarda ortak, SHARED), gün sunucu saatiyle Türkiye günü. `akq` sorgu, `akc` fetih bildirimi; aynı gün ikinci `akc` → `ok:false`. Hesapsız bağlantı → `err:'auth'`.
 
 ## Bu sürümle gelenler
 - 5 dünya, her biri en fazla 150 oyuncu (`WORLDS`, `MAXP` sabitleri).

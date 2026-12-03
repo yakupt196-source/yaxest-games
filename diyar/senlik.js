@@ -9,9 +9,9 @@ var D=null,Y=null,SH=[],flk=[],fw=[],fwN=0,lastHour=-1,showT=0,bannerDay='';
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function rnd(n){var x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)}
-function on(){var n=Date.now();return n>=START&&n<END}
-function dayKey(){var d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
-function daysLeft(){return Math.max(0,Math.ceil((END-Date.now())/864e5))}
+function on(){var n=(window.YRT?YRT.now():Date.now());return n>=START&&n<END}
+function dayKey(){var d=new Date((window.YRT?YRT.now():Date.now()));return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+function daysLeft(){return Math.max(0,Math.ceil((END-(window.YRT?YRT.now():Date.now()))/864e5))}
 function S(){var P=D&&D.P;if(!P)return null;var s=P.sn;if(!s||typeof s!=='object')s=P.sn={};
   s.st=Math.max(0,Math.floor(+s.st||0));s.tot=Math.max(0,Math.floor(+s.tot||0));
   if(s.d!==dayKey()){s.d=dayKey();s.q={kill:0,gather:0,dg:0};s.c={};s.b={};s.dr=0}

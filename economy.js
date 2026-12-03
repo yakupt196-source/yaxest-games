@@ -442,7 +442,10 @@ function tick(){if(!isGame||document.hidden||window.YMENU)return;if(Date.now()-l
  var iv=20-2.5*S.pk.enerji;acc++;
  if(!S.seen[cur]){S.seen[cur]=1;save();var a=earn(8,'new',1);toast(T('Yeni oyun keşfi')+' +'+a+' 🪙');say('+'+a+' 🪙','happy',2400);return}
  if(acc>=iv){acc-=iv;var a2=earn(1,'time');if(a2>0)say('+'+a2+' 🪙','',1500)}}
-function daily(){var d=new Date(),k=function(x){return x.getFullYear()+'-'+(x.getMonth()+1)+'-'+x.getDate()},today=k(d);if(S.daily===today)return;
+/* gerçek saat: günlük hediye cihaz saatine göre değil, sitenin sunucu saatine göre (Date başlığı + performance.now) */
+var RTs=0,RTp=0,RTok=0,RTb=0;function rts(){if(RTb)return;RTb=1;try{var t0=performance.now();fetch(location.origin+'/robots.txt?rt='+Math.random(),{method:'HEAD',cache:'no-store'}).then(function(r){var h=Date.parse(r.headers.get('date')||'');if(isFinite(h)){var t1=performance.now();RTs=h+500+(t1-t0)/2;RTp=t1;RTok=1}RTb=0}).catch(function(){RTb=0})}catch(e){RTb=0}}rts();
+function rtNow(){return window.YRT&&YRT.ok?YRT.now():RTok?RTs+(performance.now()-RTp):0}
+function daily(){if(!rtNow()){rts();setTimeout(daily,5000);return}var d=new Date(rtNow()),k=function(x){return x.getFullYear()+'-'+(x.getMonth()+1)+'-'+x.getDate()},today=k(d);if(S.daily===today)return;
  var y=new Date(d.getTime()-864e5);S.streak=S.daily===k(y)?S.streak+1:1;S.daily=today;
  var g=Math.round((5+Math.min(S.streak,7)*2)*(1+.4*S.pk.seri));earn(g,'daily',1);save();
  setTimeout(function(){toast('🎁 '+T('Günlük hediye')+' +'+g+' 🪙 · 🔥 '+S.streak+' '+T('gün seri'))},900)}

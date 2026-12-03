@@ -15,8 +15,8 @@ function esc(s){return String(s==null?'':s).replace(/[<>&"]/g,function(c){return
 function fmt(n){n=Math.round(n||0);return n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e4?Math.round(n/1e3)+'B':String(n)}
 function gem(){var p=P();return p?(p.gem|0):0}
 function jet(){try{return YX.coins()}catch(e){return 0}}
-function today(){var d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
-function seed(n){var d=new Date(),x=Math.sin((d.getFullYear()*372+d.getMonth()*31+d.getDate())*97+n*131)*10000;return x-Math.floor(x)}
+function today(){var d=new Date((window.YRT?YRT.now():Date.now()));return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+function seed(n){var d=new Date((window.YRT?YRT.now():Date.now())),x=Math.sin((d.getFullYear()*372+d.getMonth()*31+d.getDate())*97+n*131)*10000;return x-Math.floor(x)}
 function toast(t){var a=A();try{if(window.__yd&&__yd.say&&__yd.G)__yd.say(t,'sys')}catch(e){}var d=document.createElement('div');d.className='ysh-toast';d.textContent=t;(E||document.body).appendChild(d);setTimeout(function(){d.remove()},2400)}
 /* ---------- ödül üretimi ---------- */
 var RAR=['Sıradan','Seçkin','Nadir','Destansı','Efsanevi'],RCOL=['#c9ced9','#7be07b','#5cb0ff','#c07cff','#ffb02e'];

@@ -3,8 +3,9 @@
    Yeni haber eklemek: HABER dizisinin EN BAŞINA bir satır ekle ve SAYI'yı 1 artır. */
 (function(){
 'use strict';
-var SAYI=15;
+var SAYI=16;
 var HABER=[
+ {d:'4 Aralık',k:'Manşet',h:'Diyar BETA\'ya geçti!',s:'Alfa dönemi bitti. Kayıp Kent Esthar, Ork Savaş Kampları, animasyonlu kahramanlar ve Kartopu Savaşı ile Diyar artık beta. Günlük ödüller ve fetihler gerçek saate bağlandı: telefonun saatini değiştirmek işe yaramıyor, Esthar fetihleri sunucuda kayıtlı. Hata bulursan sohbetten yaz, Hata Avcıları ödüllendirilecek.'},
  {d:'4 Aralık',k:'Manşet',h:'Kayıp Kent Esthar\'ın kapısı bulundu mu?',s:'Gezginler uzaklarda göğe vuran mavi bir ışık sütunu anlatıyor. Söylentiye göre kubbenin ardında zamanının çok ötesinde bir kent, Kızıl Sızıntı\'nın doğduğu yer var. Mühür yalnızca birlikte gelenlere açılıyor: en az iki kişilik gerçek bir parti, seviye 12 ve günde bir fetih. Fatihler destansı ganimet ve Baş Mimar Ilvan\'ın hafıza kristallerini getiriyor.'},
  {d:'3 Aralık',k:'Manşet',h:'Orklar geldi: Ork Savaş Kampları kuruluyor!',s:'Gözcüler her 3 saatte bir haritanın başka bir yerinde ork kampı görüyor. Ekranın üstündeki pusulayı takip et, kampa yaklaş: önce Akıncılar, sonra Zorbalar, en sonda kızıl boyalı Ork Savaş Reisi. Orklar senin seviyene göre güçleniyor, kampı yıkana altın, XP, kristal ve günün ilk zaferinde sandık.'},
  {d:'3 Aralık',k:'Kahramanlar',h:'Herkes yeni zırhını giydi',s:'Kahramanlar artık yürüyor, koşuyor, kılıç savuruyor, arkasını dönüyor. Her sınıfın kendi rengi ve dövüş tarzı var: Tank ağır vurur, Suikastçı yay çeker, Büyücü ve Şifacı elinden ışık saçar. Karakter ekranında kahramanın canlı duruyor.'},

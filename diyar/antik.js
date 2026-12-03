@@ -37,6 +37,11 @@ function place(){if(gate||!G.camps||!G.camps.length)return;var cx=Y.CX*TS,cy=Y.C
   L.sort(function(a,b){return(a.x-b.x)||(a.y-b.y)});var c=L[Math.floor(L.length*.618)%L.length];gate={x:c.x,y:c.y,camp:c};c.antik=1}
 function hush(){if(!gate||!G.spawns)return;G.spawns.forEach(function(s){if(Math.hypot(s.x-gate.x,s.y-gate.y)<TS*6){if(s.m){var j=G.mons.indexOf(s.m);if(j>=0)G.mons.splice(j,1);s.m=null}s.rt=Math.max(s.rt||0,60)}})}
 function dirTxt(){var a=Math.atan2(gate.y-G.py,gate.x-G.px),i=Math.round(((a+Math.PI*2)%(Math.PI*2))/(Math.PI/4))%8;return['doğu','güneydoğu','güney','güneybatı','batı','kuzeybatı','kuzey','kuzeydoğu'][i]}
+/* ---- sunucu kaydı: günde 1 fetih sunucu saatiyle ve hesaba bağlı tutulur (ak:<hesap>). Sunucu yoksa gerçek saat (YRT) yedeği. ---- */
+var RQ={},rqN=0;
+function live(){try{return !!(window.YNet&&YNet.on&&YNet.on())}catch(e){return false}}
+function ask(t,cb){if(!live()){cb(null);return}var id=++rqN;RQ[id]=cb;try{YNet.send({t:t,rq:id})}catch(e){delete RQ[id];cb(null);return}setTimeout(function(){if(RQ[id]){delete RQ[id];cb(null)}},4000)}
+function netMsg(m){var cb=RQ[m.rq];if(!cb)return;delete RQ[m.rq];cb(m.err?null:m)}
 /* ---- parti ---- */
 function mates(){try{var s=window.YSoc&&YSoc.dbg.S(),mem=s&&s.pt&&s.pt.mem||[],me=window.YNet&&YNet.myId();return mem.filter(function(m){return m&&m.id!==me})}catch(e){return[]}}
 function canEnter(){var o=St(),msg=null;
@@ -47,7 +52,9 @@ function canEnter(){var o=St(),msg=null;
   return msg}
 function untilTomorrow(){var r=window.YRT?YRT.untilTomorrow():0;return Math.floor(r/3600e3)+' sa '+Math.floor(r%3600e3/60e3)+' dk'}
 function enter(){if(!api())return;reg();var m=canEnter();if(m){D.say('🏛 '+m,'sys');showPanel(m);return}
-  closePanel();S.rew=0;if(YAK.dbg.solo&&mates().length<1)D.enterDg(ID,{lv:Math.max(12,P.lv+2),pn:1});else D.enterDg(ID);
+  if(live()&&!S.asked){S.asked=1;ask('akq',function(r){S.asked=0;if(r&&r.ok===false){var o=St();o.d=day();D.saveNow();var mm='Sunucu kaydına göre bugün Esthar\'ı fethettin. Mühür yarın yeniden açılacak ('+untilTomorrow()+' sonra).';D.say('🏛 '+mm,'sys');showPanel(mm);return}go()});return}
+  go()}
+function go(){if(!api())return;closePanel();S.rew=0;if(YAK.dbg.solo&&mates().length<1)D.enterDg(ID,{lv:Math.max(12,P.lv+2),pn:1});else D.enterDg(ID);
   if(G.mode==='dungeon'&&G.dg&&G.dg.id===ID){G.dg.lv=Math.max(12,P.lv+2);D.banner('🏛 KAYIP KENT ESTHAR','Kubbe açıldı. Çekirdek seni bekliyor.')}}
 /* ---- ödüller ---- */
 function giveRune(r){try{if(!window.YR||!YR.R||P.lv<10)return'';var pool=Object.keys(YR.R).filter(function(k){return YR.R[k].r===r});if(!pool.length)return'';var id=pool[Math.floor(Math.random()*pool.length)];P.rn=P.rn||{};P.rn[id]=(P.rn[id]||0)+1;return YR.R[id].n||id}catch(e){return''}}
@@ -58,8 +65,11 @@ function kill(m){if(!G||G.mode!=='dungeon'||!G.dg||G.dg.id!==ID||!m||m.dead!==1)
   else{var rn=giveRune(lv>=60?3:lv>=25?2:1);txt=rn?'+🔮 '+rn:'+💎 1';if(!rn)P.crystal=(P.crystal||0)+1}
   try{D.floatTxt(m.x,m.y-40,txt,'#7ff3ff')}catch(e){}}
 function conquer(){var o=St();if(S.rew)return;S.rew=1;
-  if(!window.YRT||!YRT.ok){S.rew=0;try{YRT.sync()}catch(e){}setTimeout(conquer,1500);return}
-  if(o.d===day()){D.say('🏛 Esthar yeniden sessizliğe gömüldü. Bugünkü fetih ödülünü zaten aldın.','sys');return}
+  if(live()&&!S.srv){ask('akc',function(r){if(r&&r.ok===false){o.d=day();D.saveNow();D.say('🏛 Sunucu kaydına göre bugünkü Esthar fethini zaten yaptın; ödül yarın yeniden açılacak.','sys');return}S.srv=r?1:0;S.rew=0;conquer2()});return}
+  conquer2()}
+function conquer2(){var o=St();if(S.rew2)return;S.rew2=1;
+  if(!window.YRT||!YRT.ok){S.rew2=0;try{YRT.sync()}catch(e){}setTimeout(conquer2,1500);return}
+  if(o.d===day()&&!S.srv){D.say('🏛 Esthar yeniden sessizliğe gömüldü. Bugünkü fetih ödülünü zaten aldın.','sys');return}
   o.d=day();o.n++;var lv=G.dg.lv||P.lv,ex=[];
   try{window.YX3&&YX3.giveBox(3,'Esthar')}catch(e){}ex.push('🔮 Destansı sandık');
   if(Math.random()<.2+(heir()?.1:0)){try{window.YX3&&YX3.giveBox(4,'Esthar')}catch(e){}ex.push('👑 Efsanevi sandık!')}
@@ -78,7 +88,7 @@ function tick(dt){if(!api())return;reg();if(G.mode==='world'){place();if(!gate){
       else if(!S.hint&&P.lv>=12){S.hint=1;setTimeout(function(){try{if(!St().f)D.say('🗺 Söylenti: Gezginler kasabanın '+dirTxt()+' tarafında, çok uzakta, göğe vuran mavi bir ışık sütunu gördüklerini anlatıyor.','sys')}catch(e){}},9000)}}
     S.near=d<TS*2.4}
   else S.near=false;
-  if(G.mode==='dungeon'&&G.dg&&G.dg.id===ID){if(!S.dgOn){S.dgOn=1;S.rew=0}rename();if(G.dg.done)conquer()}else S.dgOn=0;
+  if(G.mode==='dungeon'&&G.dg&&G.dg.id===ID){if(!S.dgOn){S.dgOn=1;S.rew=0;S.rew2=0;S.srv=0}rename();if(G.dg.done)conquer()}else S.dgOn=0;
   ui()}
 function rename(){(G.dg.mons||[]).forEach(function(m){if(m.akn)return;m.akn=1;if(m.boss){m.n='👁 Çekirdek Muhafızı Ilvan';m.hp=m.max=Math.round(m.max*1.25)}else if(REN[m.type])m.n=(m.elite?'⭐ ':'')+REN[m.type]})}
 /* ---- arayüz ---- */
@@ -137,6 +147,6 @@ function dgDraw(ctx,t){if(!G||G.mode!=='dungeon'||!G.dg||G.dg.id!==ID)return;var
   for(i=0;i<14;i++){var px=((i*197)%(W/TS|0))*TS,py=((i*131)%(H/TS|0))*TS,ph=(t*.8+i*.37)%1;ctx.fillStyle='rgba(127,243,255,'+(1-ph)*.5+')';ctx.fillRect(px+TS*ph*2-2,py-2,4,4)}
   ctx.restore()}
 setInterval(function(){try{tick(.25)}catch(e){if(!window.__akErr){window.__akErr=1;console.error('YAK',e)}}},250);
-window.YAK={done:function(){if(api())conquer()},tick:tick,draw:draw,dgDraw:dgDraw,kill:kill,enter:enter,panel:showPanel,story:storyPanel,memories:function(){memPanel(-1)},gate:function(){return gate},MEM:MEM,
+window.YAK={net:netMsg,done:function(){if(api())conquer()},tick:tick,draw:draw,dgDraw:dgDraw,kill:kill,enter:enter,panel:showPanel,story:storyPanel,memories:function(){memPanel(-1)},gate:function(){return gate},MEM:MEM,
   dbg:{solo:false,tp:function(){if(api()&&gate){G.px=gate.x;G.py=gate.y+TS*1.2}}}};
 })();

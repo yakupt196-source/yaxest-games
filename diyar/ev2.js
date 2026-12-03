@@ -74,7 +74,7 @@ function trophyN(){var e=st();return e?Object.keys(e.tr).length:0}
 function comfort(){var p=P(),e=st();if(!p||!e||!hlv())return 0;var h=p.hm||{},dec=(h.lay&&h.lay.length)||0,grow=e.g.filter(function(x){return x}).length,ml=Object.keys(e.kl).filter(function(k){return e.kl[k]>0}).length;
   return Math.round(hlv()*25+Math.min(30,dec)*4+grow*5+trophyN()*6+ml*4+Math.min(40,bookStars()))}
 function tier(c){var t=0;for(var i=0;i<TIERS.length;i++)if(c>=TIERS[i][0])t=i;return t}
-function dailySeeds(){var e=st();if(!e||!hlv())return;var d=new Date().toDateString();if(e.sd===d)return;e.sd=d;var t=tier(comfort()),pool=CORDER.filter(function(k){return CROPS[k].lv<=hlv()}),gave=[];
+function dailySeeds(){var e=st();if(!e||!hlv())return;var d=new Date((window.YRT?YRT.now():Date.now())).toDateString();if(e.sd===d)return;e.sd=d;var t=tier(comfort()),pool=CORDER.filter(function(k){return CROPS[k].lv<=hlv()}),gave=[];
   for(var i=0;i<1+t;i++){var k=pool[Math.floor(Math.random()*pool.length)];e.cr[k]=(e.cr[k]||0)+2;gave.push(CROPS[k].ic)}D.saveNow();D.say('🏡 Konfor hediyesi: Kiler\'e taze ürün geldi '+gave.join(' '),'sys')}
 /* ---------- S() kancası ---------- */
 function mods(p){var o={atk:0,hp:0,regen:0,spd:0,goldx:0,xpx:0,gath:0,crit:0};if(!P())return o;var b=buff();if(b){var m=MEALS[b.id];if(m){o[m.k]+=m.b;if(m.k2)o[m.k2]+=m.b2}}

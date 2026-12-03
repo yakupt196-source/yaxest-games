@@ -10,7 +10,7 @@ const TTL = { pt: 60e3, tr: 60e3, du: 60e3 }, WEEK = 7 * 864e5;
 /* Ortak veri (profil, klan, takma ad, DM, sıralama) merkezsizdir: her anahtar, adının özetine göre 5 dünyadan birinde tutulur
    (shard). Herhangi bir dünya, sahibi olan dünyaya /kv ile sorar; tek hata noktası ve tek yük merkezi yoktur.
    Eski veri Dünya 1'de duruyorsa okuma bulamayınca oraya da bakar (taşıma gerekmez). Canlı olanlar dünyaya özel kalır. */
-const SHARED = k => /^(u:|c:|nk:|d:|ban:|mt:|adm:|sn:)/.test(k) || k === 'cidx' || k === 'lb' || k === 'rp' || k === 'bell' || k === 'bidx' || k === 'alog' || k === 'mkx' || k === 'evx';
+const SHARED = k => /^(u:|c:|nk:|d:|ban:|mt:|adm:|sn:|ak:)/.test(k) || k === 'cidx' || k === 'lb' || k === 'rp' || k === 'bell' || k === 'bidx' || k === 'alog' || k === 'mkx' || k === 'evx';
 const shardOf = k => { let h = 2166136261; for (let i = 0; i < k.length; i++) { h ^= k.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return (h % WORLDS) + 1; };
 const KINDS = ['fr', 'pt', 'tr', 'du', 'cl', 'gf'];
 const WAGERS = [0, 100, 500, 1000, 5000];
@@ -156,6 +156,17 @@ export class World {
       case 'em': { if (now - (a.et || 0) < 800) return; const e = int(m.e, 0, 11); this.setA(ws, x => { x.et = now; }); const o = { t: 'em', id: a.id, e }; this.snd(ws, o); this.bc(o, ws); return; }
       case 'sb': { if (now - (a.sbt || 0) < 300) return; const x = int(m.x, 0, 20000), y = int(m.y, 0, 20000), vx = int(m.vx, -700, 700), vy = int(m.vy, -700, 700); this.setA(ws, q => { q.sbt = now; }); this.bc({ t: 'sb', id: a.id, x, y, vx, vy }, ws); return; }
       case 'sh': { if (now - (a.sht || 0) < 150) return; this.setA(ws, q => { q.sht = now; }); const to = this.byId(String(m.to || '')); if (to && to !== ws) this.snd(to, { t: 'sh', id: a.id, n: a.nick }); return; }
+      /* Kayıp Kent Esthar: günde 1 fetih, sunucu saatiyle (Türkiye günü). Kayıt hesaba bağlı, tüm dünyalarda ortak (ak:<pk>) */
+      case 'akq': case 'akc': {
+        if (now - (a.akt || 0) < 800) return; this.setA(ws, q => { q.akt = now; });
+        const today = Math.floor((now + 3 * 3600e3) / 864e5), rq = int(m.rq, 0, 1e9);
+        if (!a.pk) { this.snd(ws, { t: m.t, rq, err: 'auth', today }); return; }
+        const rec = await this.g('ak:' + a.pk, null) || { d: -1, n: 0 };
+        if (m.t === 'akq') { this.snd(ws, { t: 'akq', rq, ok: rec.d !== today, d: rec.d, n: rec.n || 0, today }); return; }
+        if (rec.d === today) { this.snd(ws, { t: 'akc', rq, ok: false, d: rec.d, n: rec.n || 0, today }); return; }
+        const nr = { d: today, n: (rec.n || 0) + 1, t: now, nk: a.nick || '' }; await this.s('ak:' + a.pk, nr);
+        this.snd(ws, { t: 'akc', rq, ok: true, d: today, n: nr.n, today }); return;
+      }
       case 'iv': return this.iv(ws, a, m, now);
       case 'ra': return this.ra(ws, a, m, now);
       case 'fd': { const k = String(m.k || ''); const p = await this.prof(a.pk); if (!p.fr[k]) return; delete p.fr[k]; await this.saveP(a.pk, p); const o = await this.prof(k); delete o.fr[a.pk]; await this.saveP(k, o); await this.fl(ws); const ow = this.byPk(k); if (ow) await this.fl(ow); return; }

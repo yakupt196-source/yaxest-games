@@ -4,7 +4,7 @@
 'use strict';
 var D,Y,P,G,TS=48,S0={id:-1,wv:0,gate:100,kills:0,max:0,over:0,res:'',fin:0},WAVES=6,GAP=85e3,START=20*60e3,TIMEOUT=30*60e3,arrows=[],emb=[],towerT=0,hud=null,lastChip='',flash=0,evT=0;
 var GATES=[[0,-1,'Kuzey'],[1,0,'Doğu'],[0,1,'Güney'],[-1,0,'Batı']];
-function now(){return Date.now()}
+function now(){return (window.YRT?YRT.now():Date.now())}/* gerçek saat (saat.js) */
 function sid(n){return Math.floor((n||now())/3600e3)}
 function rel(n){return(n||now())-sid(n)*3600e3}
 /* 0 = beklemede, 1 = hazırlık (son 6 dk), 2 = kuşatma */
@@ -37,7 +37,7 @@ function finish(win){if(S0.over)return;S0.over=1;S0.res=win?'w':'l';var left=min
   if(!part){D.banner('Kasaba kurtuldu!','Ödül için en az 6 düşman devirmelisin.');say('🛡 Kuşatma bitti. Ödül için en az 6 düşman devirmen gerekir (devirdiğin: '+S0.kills+').');return}
   if(K.id===S0.id)return;K.id=S0.id;K.n=(K.n|0)+1;var pct=Math.round(S0.gate),gold=Math.round(P.lv*22*(.4+.6*pct/100)*(1+Math.min(1,S0.kills/40)*.5)),xp=Math.round(P.lv*30);
   P.gold+=gold;try{D.giveXp(xp)}catch(e){}var ex=[];
-  var dk=new Date().toISOString().slice(0,10);if(K.d!==dk){K.d=dk;ex.push('🎁 günün ilk zaferi: Nadir sandık');try{YX3.giveBox(2,'kuşatma')}catch(e){}}
+  var dk=new Date((window.YRT?YRT.now():Date.now())).toISOString().slice(0,10);if(K.d!==dk){K.d=dk;ex.push('🎁 günün ilk zaferi: Nadir sandık');try{YX3.giveBox(2,'kuşatma')}catch(e){}}
   if(K.n%3===0){ex.push('🎁 her 3 zafer: Ender sandık');try{YX3.giveBox(1,'kuşatma')}catch(e){}}
   K.best=Math.max(K.best|0,pct);D.saveNow();D.floatTxt(G.px,G.py-60,'+🪙'+gold,'#ffd23f');try{if(window.YSes&&YSes.sfx)YSes.sfx('level',100)}catch(e){}
   D.banner('🏰 KASABA KURTULDU!','Kapı %'+pct+' · +🪙'+gold+' · +'+xp+' XP');say('🏰 Kuşatma kazanıldı! Kapı sağlamlığı %'+pct+', devirdiğin '+S0.kills+', +🪙'+gold+', +'+xp+' XP'+(ex.length?' · '+ex.join(' · '):'')+' · Toplam zafer: '+K.n);

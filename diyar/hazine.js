@@ -3,7 +3,7 @@
 'use strict';
 var D,Y,P,G,tk=0,pos=null,posDay=-1;
 function $(i){return document.getElementById(i)}
-function day(){return Math.floor(Date.now()/864e5)}
+function day(){return Math.floor((window.YRT?YRT.now():Date.now())/864e5)}/* gerçek saat (saat.js) */
 function ht(){P.ht=P.ht||{d:0,f:0,n:0,last:-9,st:0};if(P.ht.d!==day()){P.ht.d=day();P.ht.f=0}return P.ht}
 function spot(){var d=day();if(pos&&posDay===d)return pos;var TS=Y.TS,a=Y.hash(d,1,911)*6.2832,r=22+Y.hash(d,2,911)*26,tx=Math.round(Y.CX+Math.cos(a)*r),ty=Math.round(Y.CY+Math.sin(a)*r),best=null;
   for(var q=0;q<10&&!best;q++)for(var dy=-q;dy<=q&&!best;dy++)for(var dx=-q;dx<=q;dx++){var x=tx+dx,y=ty+dy,z=Y.zoneAt(x,y);if(z!==3&&z!==4&&!Y.nodeAt(x,y)){best={x:(x+.5)*TS,y:(y+.5)*TS};break}}
