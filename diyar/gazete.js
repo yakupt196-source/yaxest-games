@@ -3,8 +3,10 @@
    Yeni haber eklemek: HABER dizisinin EN BAŞINA bir satır ekle ve SAYI'yı 1 artır. */
 (function(){
 'use strict';
-var SAYI=13;
+var SAYI=14;
 var HABER=[
+ {d:'3 Aralık',k:'Manşet',h:'Orklar geldi: Ork Savaş Kampları kuruluyor!',s:'Gözcüler her 3 saatte bir haritanın başka bir yerinde ork kampı görüyor. Ekranın üstündeki pusulayı takip et, kampa yaklaş: önce Akıncılar, sonra Zorbalar, en sonda kızıl boyalı Ork Savaş Reisi. Orklar senin seviyene göre güçleniyor, kampı yıkana altın, XP, kristal ve günün ilk zaferinde sandık.'},
+ {d:'3 Aralık',k:'Kahramanlar',h:'Herkes yeni zırhını giydi',s:'Kahramanlar artık yürüyor, koşuyor, kılıç savuruyor, arkasını dönüyor. Her sınıfın kendi rengi ve dövüş tarzı var: Tank ağır vurur, Suikastçı yay çeker, Büyücü ve Şifacı elinden ışık saçar. Karakter ekranında kahramanın canlı duruyor.'},
  {d:'29 Kasım',k:'Manşet',h:'Canavarlar sakinleşti: yollar yeniden güvenli',s:'Kamplar seyreldi, aralarında yürünecek yollar açıldı. Saldırgan canavarlar artık başlarında sarı bir "!" ile uyarıp yarım saniye bekliyor; tabelada 🕊 yazan kamplar sen vurmadıkça dokunmuyor. Seni aynı anda en fazla üç canavar kovalıyor, kendinden çok zayıf kamplar ise hiç bulaşmıyor. Ölen canavarlar daha çabuk dönüyor, av hep hazır.'},
  {d:'28 Kasım',k:'Yoldaş',h:'Yoldaşlar artık herkese görünüyor',s:'Petin diğer oyuncuların ekranında da peşinden koşuyor, sen dinlenince onların ekranında da uyuyor.'},
  {d:'28 Kasım',k:'Kısa kısa',h:'Lobi kaybolmuyor',s:'Görünüm ekranından dönünce eski karakter sayfası yerine doğrudan lobi açılıyor.'},

@@ -10,7 +10,13 @@ var SH={
  orc:{src:'img/tr_orc.png',A:{idle:[0,6,7],walk:[1,8,10],a1:[2,6,16],a2:[3,6,16],hurt:[4,4,12],death:[5,4,8]},atk:['a1','a2']}};
 var IM={},ok={};
 Object.keys(SH).forEach(function(k){var i=new Image();i.onload=function(){ok[k]=1};i.src=SH[k].src;IM[k]=i});
-var MONT={goblin:'orc'};
+var MONT={goblin:'orc',orkakinci:'orc',orkzorba:'orc',orkreis:'orc'},MVAR={orkzorba:'zorba',orkreis:'reis'};
+/* ork deri renkleri: Zorba koyu küf yeşili-gri, Reis kızıl savaş boyası */
+var OSK=[[125,152,75],[66,89,22],[93,119,45],[163,190,113],[184,208,138],[36,51,5]],
+    OVP={zorba:[[98,118,104],[46,60,52],[72,90,78],[132,152,138],[156,176,160],[24,32,28]],reis:[[176,78,54],[96,34,22],[136,56,38],[210,116,86],[230,146,112],[56,16,10]]},OV={};
+function orcVar(v){if(!v||!ok.orc)return null;if(OV[v])return OV[v];try{var im=IM.orc,cv=document.createElement('canvas');cv.width=im.width;cv.height=im.height;var g=cv.getContext('2d');g.drawImage(im,0,0);var d=g.getImageData(0,0,cv.width,cv.height),Dd=d.data,P2=OVP[v];
+  for(var i=0;i<Dd.length;i+=4){if(Dd[i+3]<10)continue;for(var j=0;j<OSK.length;j++)if(Dd[i]===OSK[j][0]&&Dd[i+1]===OSK[j][1]&&Dd[i+2]===OSK[j][2]){Dd[i]=P2[j][0];Dd[i+1]=P2[j][1];Dd[i+2]=P2[j][2];break}}
+  g.putImageData(d,0,0);OV[v]=cv;return cv}catch(e){return null}}
 /* tek kare çiz: x,y ayak noktası */
 function blit(c,k,an,fr,x,y,sc,flip,alpha,flash,img){var s=SH[k],a=s.A[an];if(!a||!ok[k])return false;fr=Math.max(0,Math.min(a[1]-1,fr|0));
   c.save();c.imageSmoothingEnabled=false;if(alpha!=null)c.globalAlpha=alpha;var X=Math.round(x),Y=Math.round(y);c.translate(X,Y);if(flip)c.scale(-1,1);
@@ -90,12 +96,12 @@ function mon(c,m,t,px,py){var k=MONT[m.type];if(!k||!ok[k])return false;var st=m
   c.save();c.fillStyle='rgba(0,0,0,.3)';c.beginPath();c.ellipse(m.x,m.y+m.sz*.55,sc*6,sc*2,0,0,6.283);c.fill();c.restore();
   if(m.elite){c.save();c.globalAlpha=.35+.15*Math.sin(t*4);c.fillStyle='rgba(192,124,255,.5)';c.beginPath();c.ellipse(m.x,m.y+m.sz*.55,sc*8,sc*2.8,0,0,6.283);c.fill();c.restore()}
   if(dying.indexOf(m)<0)dying.push(m);
-  return blit(c,k,an,fr,m.x,m.y+m.sz*.6,sc,st.fl,m.slow>0?.85:null,t-st.ht<.12?.7:0)}
+  return blit(c,k,an,fr,m.x,m.y+m.sz*.6,sc,st.fl,m.slow>0?.85:null,t-st.ht<.12?.7:0,orcVar(MVAR[m.type]))}
 /* ölen canavarın ölüm animasyonu (oyun nesneyi listeden çıkarsa bile) */
 function post(c,t){for(var i=dying.length-1;i>=0;i--){var m=dying[i],st=m._tr;if(!st){dying.splice(i,1);continue}
   if(!m.dead){if(t-(st.seen||t)>3){dying.splice(i,1)}continue}
   if(st.dt==null)st.dt=t;var k=MONT[m.type],e=t-st.dt,A=SH[k].A.death,fr=Math.floor(e*A[2]);if(e>1.3){dying.splice(i,1);continue}
-  blit(c,k,'death',Math.min(fr,A[1]-1),m.x,m.y+m.sz*.6,st.sc||3,st.fl,e>.8?Math.max(0,1-(e-.8)/.5):null,0)}}
+  blit(c,k,'death',Math.min(fr,A[1]-1),m.x,m.y+m.sz*.6,st.sc||3,st.fl,e>.8?Math.max(0,1-(e-.8)/.5):null,0,orcVar(MVAR[m.type]))}}
 /* kurucu: altın kıvılcımlar */
 function spark(c,x,y,sc,t){c.save();for(var i=0;i<4;i++){var a=t*1.3+i*1.57,ph=(t*.7+i*.25)%1,px=x+Math.cos(a)*sc*7,py=y-sc*(4+ph*16);c.globalAlpha=(1-ph)*.85;c.fillStyle=i%2?'#ffe38a':'#fff6c8';c.fillRect(Math.round(px),Math.round(py),Math.max(2,sc/2),Math.max(2,sc/2))}c.restore()}
 /* önizleme: karakter oluşturma ve karakter ekranında canlı (bekleme + ara sıra saldırı) */
