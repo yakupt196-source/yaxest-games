@@ -22,7 +22,7 @@ var MEM=[
  ['Son Karar','Çekirdeği durdurmanın tek yolu içine girip onu kendi aklıma bağlamak. Eğer bu kristali okuyorsan başaramadım demektir. Ya da başardım, ama artık ben değilim.'],
  ['Mirasçılara','Kubbe yalnızca birlikte gelenlere açılır; çünkü Çekirdeği tek bir akıl uyandırdı ve tek bir akıl durduramadı. Siz birlikte geldiniz. Esthar artık sizin. Dünyayı bizden iyi koruyun.']];
 function api(){D=window.__yd;if(!D)return false;Y=D.Y;G=D.G;P=D.P;return !!(Y&&G&&P)}
-function day(){return new Date().toDateString()}
+function day(){return window.YRT?YRT.day():-1}/* gerçek saate göre gün numarası (saat.js) */
 function St(){var o=P.ak;if(!o||typeof o!=='object')o=P.ak={};o.n=o.n|0;o.m=o.m|0;return o}
 function heir(){return St().m>=MEM.length}
 /* ---- zindan tanımı (sim.js'teki DUNGEONS'a eklenir; ortak zindan sistemi ve ödül akışı aynen çalışır) ---- */
@@ -40,11 +40,12 @@ function dirTxt(){var a=Math.atan2(gate.y-G.py,gate.x-G.px),i=Math.round(((a+Mat
 /* ---- parti ---- */
 function mates(){try{var s=window.YSoc&&YSoc.dbg.S(),mem=s&&s.pt&&s.pt.mem||[],me=window.YNet&&YNet.myId();return mem.filter(function(m){return m&&m.id!==me})}catch(e){return[]}}
 function canEnter(){var o=St(),msg=null;
-  if(P.lv<12)msg='Kubbenin mührü seni tanımıyor. En az seviye 12 olmalısın.';
+  if(!window.YRT||!YRT.ok){try{YRT.sync()}catch(e){}msg='Mühür gerçek zamanı doğruluyor. İnternet bağlantın açık olmalı, birkaç saniye sonra tekrar dene.'}
+  else if(P.lv<12)msg='Kubbenin mührü seni tanımıyor. En az seviye 12 olmalısın.';
   else if(o.d===day())msg='Bugün Esthar\'ı fethettin. Mühür yarın yeniden açılacak ('+untilTomorrow()+' sonra).';
   else if(mates().length<1&&!YAK.dbg.solo)msg='Mühür yalnızca birlikte gelen canlı ruhlara açılır. En az 2 gerçek oyuncudan oluşan bir parti kur (kiralık maceracılar sayılmaz).';
   return msg}
-function untilTomorrow(){var n=new Date(),t=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1),r=t-n;return Math.floor(r/3600e3)+' sa '+Math.floor(r%3600e3/60e3)+' dk'}
+function untilTomorrow(){var r=window.YRT?YRT.untilTomorrow():0;return Math.floor(r/3600e3)+' sa '+Math.floor(r%3600e3/60e3)+' dk'}
 function enter(){if(!api())return;reg();var m=canEnter();if(m){D.say('🏛 '+m,'sys');showPanel(m);return}
   closePanel();S.rew=0;if(YAK.dbg.solo&&mates().length<1)D.enterDg(ID,{lv:Math.max(12,P.lv+2),pn:1});else D.enterDg(ID);
   if(G.mode==='dungeon'&&G.dg&&G.dg.id===ID){G.dg.lv=Math.max(12,P.lv+2);D.banner('🏛 KAYIP KENT ESTHAR','Kubbe açıldı. Çekirdek seni bekliyor.')}}
@@ -57,6 +58,7 @@ function kill(m){if(!G||G.mode!=='dungeon'||!G.dg||G.dg.id!==ID||!m||m.dead!==1)
   else{var rn=giveRune(lv>=60?3:lv>=25?2:1);txt=rn?'+🔮 '+rn:'+💎 1';if(!rn)P.crystal=(P.crystal||0)+1}
   try{D.floatTxt(m.x,m.y-40,txt,'#7ff3ff')}catch(e){}}
 function conquer(){var o=St();if(S.rew)return;S.rew=1;
+  if(!window.YRT||!YRT.ok){S.rew=0;try{YRT.sync()}catch(e){}setTimeout(conquer,1500);return}
   if(o.d===day()){D.say('🏛 Esthar yeniden sessizliğe gömüldü. Bugünkü fetih ödülünü zaten aldın.','sys');return}
   o.d=day();o.n++;var lv=G.dg.lv||P.lv,ex=[];
   try{window.YX3&&YX3.giveBox(3,'Esthar')}catch(e){}ex.push('🔮 Destansı sandık');

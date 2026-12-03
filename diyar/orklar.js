@@ -15,13 +15,14 @@ var MT={
  orkreis:{n:'Ork Savaş Reisi',c:'#c0503a',hm:15,dm:2.1,sp:96,sz:30,xp:15,g:18,boss:1}};
 function api(){D=window.__yd;if(!D)return false;Y=D.Y;G=D.G;P=D.P;return !!(Y&&G&&P)}
 function reg(){if(!Y||!Y.MON)return;for(var k in MT)if(!Y.MON[k])Y.MON[k]=MT[k]}
-function bid(n){return Math.floor((n||Date.now())/BLOCK)}
+function rnow(){return window.YRT?YRT.now():Date.now()}
+function bid(n){return Math.floor((n||rnow())/BLOCK)}
 function hsh(a,b){var x=Math.sin(a*127.1+b*311.7)*43758.5453;return x-Math.floor(x)}
 /* kamp yeri: bu blok için mevcut canavar kamplarından biri (yürünebilir olduğu kesin), kasabadan 26-75 karo uzakta */
 function pick(id){if(!G.camps||!G.camps.length)return null;var cx=Y.CX*TS,cy=Y.CY*TS,L=G.camps.filter(function(c){var d=Math.hypot(c.x-cx,c.y-cy)/TS;var ag=window.YAK&&YAK.gate&&YAK.gate();return d>26&&d<75&&c.z!==3&&c.z!==4&&!c.antik&&!(ag&&Math.hypot(c.x-ag.x,c.y-ag.y)<TS*12)});if(!L.length)return null;
   L.sort(function(a,b){return(a.x-b.x)||(a.y-b.y)});var c=L[Math.floor(hsh(id,7)*L.length)];return{x:c.x,y:c.y,camp:c,lv:c.lv}}
 function plv(){return Math.max(3,Math.min(99,P.lv|0))}
-function St(){var o=P.or;if(!o||typeof o!=='object')o=P.or={};o.n=o.n|0;var dk=new Date().toDateString();if(o.d!==dk){o.d=dk;o.dn=0}return o}
+function St(){var o=P.or;if(!o||typeof o!=='object')o=P.or={};o.n=o.n|0;var dk=window.YRT?YRT.day():new Date().toDateString();if(o.d!==dk){o.d=dk;o.dn=0}return o}
 function cleared(){return St().w===S.id}
 /* ---- dalgalar ---- */
 function spawn(type,n,ring,mul){var c=S.c,lv=plv()+(type==='orkreis'?2:type==='orkzorba'?1:0);
@@ -40,7 +41,7 @@ function alive(){return S.ms.filter(function(m){return!m.dead})}
 function clearMons(){var set=S.ms;G.mons=G.mons.filter(function(m){return set.indexOf(m)<0});S.ms=[];S.boss=null;S.wv=0}
 /* kamp yakınındaki normal kamp canavarlarını geçici olarak sustur (kampı orklar tutuyor) */
 function hush(){if(!S.c||!G.spawns)return;G.spawns.forEach(function(s){if(Math.hypot(s.x-S.c.x,s.y-S.c.y)<TS*7){if(s.m){var j=G.mons.indexOf(s.m);if(j>=0)G.mons.splice(j,1);s.m=null}s.rt=Math.max(s.rt||0,30)}})}
-function win(){S.over=1;var o=St(),lv=plv(),gold=Math.round(120*lv+600),xp=Math.round(60*lv*lv/4+400),cr=3+Math.floor(lv/15),ex=[];
+function win(){if(window.YRT&&!YRT.ok){S.over=1;try{YRT.sync()}catch(e){}if(!S.wn){S.wn=1;D.say('⏳ Ödül için gerçek saat doğrulanıyor (internet gerekli)...','sys')}setTimeout(win,2000);return}S.over=1;if(St().w===S.id)return;var o=St(),lv=plv(),gold=Math.round(120*lv+600),xp=Math.round(60*lv*lv/4+400),cr=3+Math.floor(lv/15),ex=[];
   o.n++;o.w=S.id;P.gold+=gold;P.crystal=(P.crystal||0)+cr;try{D.giveXp(xp)}catch(e){}
   if(!o.dn){o.dn=1;ex.push('🎁 günün ilk zaferi: Nadir sandık');try{window.YX3&&YX3.giveBox(2,'ork kampı')}catch(e){}}
   if(o.n%5===0){ex.push('🏅 '+o.n+'. zafer: Ender sandık');try{window.YX3&&YX3.giveBox(1,'ork kampı')}catch(e){}}
@@ -71,7 +72,7 @@ function ui(){if(!hud)mk();if(!S.c||!G||G.mode!=='world'||!P){hud.style.display=
   else if(S.wv>0&&S.wv<4){var a=alive(),wv=Math.floor(S.wv);html='⚔ Dalga '+wv+'/3 · '+a.length+' ork kaldı';if(S.boss&&!S.boss.dead){var p=Math.max(0,S.boss.hp/S.boss.max);html+=' · Reis <span class="bar"><i style="width:'+Math.round(p*100)+'%"></i></span>'}}
   else{var ang=Math.atan2(S.c.y-G.py,S.c.x-G.px)*180/Math.PI;html='<span class="ar" style="transform:rotate('+Math.round(ang)+'deg)">➤</span>Ork Savaş Kampı · '+Math.round(d/TS*2)+' m · '+dirTxt()}
   if(html!==lastHud){hud.innerHTML=html;lastHud=html}hud.style.display='flex'}
-function left(){var r=BLOCK-(Date.now()%BLOCK),h=Math.floor(r/3600e3),m=Math.floor(r%3600e3/60e3);return(h?h+' sa ':'')+m+' dk'}
+function left(){var r=BLOCK-(rnow()%BLOCK),h=Math.floor(r/3600e3),m=Math.floor(r%3600e3/60e3);return(h?h+' sa ':'')+m+' dk'}
 /* ---- kamp çizimi (dünya koordinatında; game.js çizim kancası) ---- */
 function draw(ctx,t){if(!S.c||!G||G.mode!=='world')return;var cx=S.c.x,cy=S.c.y;if(Math.abs(cx-G.px)>1400||Math.abs(cy-G.py)>1000)return;
   var R=TS*5.2,i,a,x,y,broken=S.over;
