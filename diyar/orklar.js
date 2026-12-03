@@ -18,7 +18,7 @@ function reg(){if(!Y||!Y.MON)return;for(var k in MT)if(!Y.MON[k])Y.MON[k]=MT[k]}
 function bid(n){return Math.floor((n||Date.now())/BLOCK)}
 function hsh(a,b){var x=Math.sin(a*127.1+b*311.7)*43758.5453;return x-Math.floor(x)}
 /* kamp yeri: bu blok için mevcut canavar kamplarından biri (yürünebilir olduğu kesin), kasabadan 26-75 karo uzakta */
-function pick(id){if(!G.camps||!G.camps.length)return null;var cx=Y.CX*TS,cy=Y.CY*TS,L=G.camps.filter(function(c){var d=Math.hypot(c.x-cx,c.y-cy)/TS;return d>26&&d<75&&c.z!==3&&c.z!==4});if(!L.length)return null;
+function pick(id){if(!G.camps||!G.camps.length)return null;var cx=Y.CX*TS,cy=Y.CY*TS,L=G.camps.filter(function(c){var d=Math.hypot(c.x-cx,c.y-cy)/TS;var ag=window.YAK&&YAK.gate&&YAK.gate();return d>26&&d<75&&c.z!==3&&c.z!==4&&!c.antik&&!(ag&&Math.hypot(c.x-ag.x,c.y-ag.y)<TS*12)});if(!L.length)return null;
   L.sort(function(a,b){return(a.x-b.x)||(a.y-b.y)});var c=L[Math.floor(hsh(id,7)*L.length)];return{x:c.x,y:c.y,camp:c,lv:c.lv}}
 function plv(){return Math.max(3,Math.min(99,P.lv|0))}
 function St(){var o=P.or;if(!o||typeof o!=='object')o=P.or={};o.n=o.n|0;var dk=new Date().toDateString();if(o.d!==dk){o.d=dk;o.dn=0}return o}
@@ -51,6 +51,7 @@ function win(){S.over=1;var o=St(),lv=plv(),gold=Math.round(120*lv+600),xp=Math.
 function tick(dt){if(!api())return;reg();var id=bid();
   if(S.id!==id||!S.c){if(S.ms.length)clearMons();S={id:id,c:pick(id),wv:0,over:0,ms:[],t:0,boss:null};if(!S.c)return;if(cleared())S.over=1;
     if(!S.over&&Date.now()-annT>60e3){annT=Date.now();setTimeout(function(){try{D.say('⚔ Gözcüler '+dirTxt()+' yönünde bir Ork Savaş Kampı gördü! Pusulayı takip et.','sys')}catch(e){}},4000)}}
+  var _ag=window.YAK&&YAK.gate&&YAK.gate();if(_ag&&S.c&&!S.wv&&Math.hypot(S.c.x-_ag.x,S.c.y-_ag.y)<TS*12){S.c=pick(id);if(!S.c){ui();return}}
   if(G.mode!=='world'||!S.c){ui();return}
   var d=Math.hypot(G.px-S.c.x,G.py-S.c.y);
   if(!S.over){if(d<TS*16)hush();
