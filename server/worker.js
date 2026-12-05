@@ -10,7 +10,7 @@ const TTL = { pt: 60e3, tr: 60e3, du: 60e3 }, WEEK = 7 * 864e5;
 /* Ortak veri (profil, klan, takma ad, DM, sıralama) merkezsizdir: her anahtar, adının özetine göre 5 dünyadan birinde tutulur
    (shard). Herhangi bir dünya, sahibi olan dünyaya /kv ile sorar; tek hata noktası ve tek yük merkezi yoktur.
    Eski veri Dünya 1'de duruyorsa okuma bulamayınca oraya da bakar (taşıma gerekmez). Canlı olanlar dünyaya özel kalır. */
-const SHARED = k => /^(u:|c:|nk:|d:|ban:|mt:|adm:|sn:|ak:|sus:)/.test(k) || k === 'cidx' || k === 'lb' || k === 'rp' || k === 'bugs' || k === 'bell' || k === 'bidx' || k === 'susx' || k === 'alog' || k === 'mkx' || k === 'evx';
+const SHARED = k => /^(u:|c:|nk:|d:|ban:|mt:|adm:|sn:|ak:|sus:|iap:)/.test(k) || k === 'cidx' || k === 'lb' || k === 'rp' || k === 'bugs' || k === 'bell' || k === 'bidx' || k === 'susx' || k === 'alog' || k === 'mkx' || k === 'evx';
 const shardOf = k => { let h = 2166136261; for (let i = 0; i < k.length; i++) { h ^= k.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return (h % WORLDS) + 1; };
 const KINDS = ['fr', 'pt', 'tr', 'du', 'cl', 'gf'];
 const WAGERS = [0, 100, 500, 1000, 5000];
@@ -47,6 +47,37 @@ const cleanOffer = (g, it) => {
   if (it && typeof it === 'object') for (const k of Object.keys(it)) { if (n >= 6) break; if (!/^[mrwze]:[\w:]{1,24}$/.test(k)) continue; const q = int(it[k], 0, 99999); if (q > 0) { o.it[k] = (k[0] === 'w' || k[0] === 'z') ? 1 : q; n++; } }
   return o;
 };
+
+/* ---- Google Play satın alma doğrulaması ----
+   Gizli değişkenler (Cloudflare > Worker > Ayarlar > Değişkenler ve Gizli Değerler):
+     GP_SA  : Google Cloud servis hesabı JSON anahtarının TAM içeriği (Play Console'da bu hesaba "Finansal verileri görüntüle + Siparişleri yönet" izni)
+     GP_PKG : uygulamanın paket adı (ör. com.yaxestgames.diyar)
+   İkisi de yoksa satın alma kapalı kalır (istemci "Yakında" gösterir). */
+const IAP_SKU = { gem_80: 1, gem_450: 1, gem_1000: 1, gem_2600: 1, starter_pack: 1 };
+let gpTok = null, gpTokAt = 0;
+const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const b64us = s => b64u(new TextEncoder().encode(s));
+async function gpAccess(env) {
+  if (gpTok && Date.now() - gpTokAt < 45 * 60e3) return gpTok;
+  const sa = JSON.parse(env.GP_SA), now = Math.floor(Date.now() / 1000);
+  const pem = String(sa.private_key).replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
+  const key = await crypto.subtle.importKey('pkcs8', b64(pem), { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
+  const unsigned = b64us(JSON.stringify({ alg: 'RS256', typ: 'JWT' })) + '.' + b64us(JSON.stringify({ iss: sa.client_email, scope: 'https://www.googleapis.com/auth/androidpublisher', aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 }));
+  const sig = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, new TextEncoder().encode(unsigned));
+  const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'grant_type=' + encodeURIComponent('urn:ietf:params:oauth:grant-type:jwt-bearer') + '&assertion=' + unsigned + '.' + b64u(sig) });
+  const j = await r.json(); if (!j.access_token) throw new Error('gp-auth ' + (j.error || r.status));
+  gpTok = j.access_token; gpTokAt = Date.now(); return gpTok;
+}
+async function gpVerify(env, sku, tok) {
+  const at = await gpAccess(env);
+  const u = 'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/' + encodeURIComponent(env.GP_PKG) + '/purchases/products/' + encodeURIComponent(sku) + '/tokens/' + encodeURIComponent(tok);
+  const r = await fetch(u, { headers: { authorization: 'Bearer ' + at } });
+  if (r.status === 404 || r.status === 400 || r.status === 410) return { ok: false, e: 'gecersiz' };
+  if (!r.ok) throw new Error('gp ' + r.status);
+  const j = await r.json();
+  return { ok: j.purchaseState === 0, e: j.purchaseState === 1 ? 'iptal' : j.purchaseState === 2 ? 'bekliyor' : '', oid: String(j.orderId || ''), test: j.purchaseType === 0 ? 1 : 0 };
+}
+async function sha(s) { return b64u(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))).slice(0, 32); }
 
 export class World {
   constructor(state, env) { this.state = state; this.env = env; this.wn = 0; state.blockConcurrencyWhile(async () => { this.wn = (await state.storage.get('_wn')) || 0; }); }
@@ -157,6 +188,8 @@ export class World {
       case 'sb': { if (now - (a.sbt || 0) < 300) return; const x = int(m.x, 0, 20000), y = int(m.y, 0, 20000), vx = int(m.vx, -700, 700), vy = int(m.vy, -700, 700); this.setA(ws, q => { q.sbt = now; }); this.bc({ t: 'sb', id: a.id, x, y, vx, vy }, ws); return; }
       case 'sh': { if (now - (a.sht || 0) < 150) return; this.setA(ws, q => { q.sht = now; }); const to = this.byId(String(m.to || '')); if (to && to !== ws) this.snd(to, { t: 'sh', id: a.id, n: a.nick }); return; }
       /* Kayıp Kent Esthar: günde 1 fetih, sunucu saatiyle (Türkiye günü). Kayıt hesaba bağlı, tüm dünyalarda ortak (ak:<pk>) */
+      case 'iapc': return this.snd(ws, { t: 'iapc', live: !!(this.env.GP_SA && this.env.GP_PKG) });
+      case 'iap': return this.iap(ws, a, m, now);
       case 'akq': case 'akc': {
         if (now - (a.akt || 0) < 800) return; this.setA(ws, q => { q.akt = now; });
         const today = Math.floor((now + 3 * 3600e3) / 864e5), rq = int(m.rq, 0, 1e9);
@@ -411,6 +444,21 @@ export class World {
       if (pv.d.lv >= 10 && o.lv - pv.d.lv > 3 + h * 12) why.push('Sv ' + pv.d.lv + '→' + o.lv + ' / ' + h.toFixed(2) + ' sa');
     }
     if (why.length && !(await this.g('sus:' + a.pk, null))) { await this.s('sus:' + a.pk, { t: now, n: a.nick, why: why.join(', ') }); const sx = await this.g('susx', {}); sx[a.pk] = { n: a.nick, t: now, why: why.join(', ').slice(0, 120) }; const ks = Object.keys(sx); if (ks.length > 200) delete sx[ks[0]]; await this.s('susx', sx); await this.alog({ op: '🛡 karantina', pk: a.pk, n: a.nick, d: why.join(', ') }); }
+  }
+  /* Satın alma: Google'a sorulur, her jeton bir kez sayılır. first:1 ilk onayda; aynı jeton tekrar gelirse first:0 (istemci yalnız yerelde verilmemişse verir). */
+  async iap(ws, a, m, now) {
+    const sku = String(m.sku || ''), tok = String(m.tok || '').slice(0, 600), rq = int(m.rq, 0, 1e9), R = o => this.snd(ws, { t: 'iapr', rq, sku, ...o });
+    if (!IAP_SKU[sku] || tok.length < 20) return R({ ok: false, e: 'gecersiz' });
+    if (!a.pk) return R({ ok: false, e: 'auth' });
+    if (!(this.env.GP_SA && this.env.GP_PKG)) return R({ ok: false, e: 'cfg' });
+    if (now - (a.iapt || 0) < 1500) return R({ ok: false, e: 'hizli' }); this.setA(ws, x => { x.iapt = now; });
+    const k = 'iap:' + await sha(tok), prev = await this.g(k, null);
+    if (prev) return prev.pk === a.pk ? R({ ok: true, first: 0 }) : R({ ok: false, e: 'baska' });
+    let v; try { v = await gpVerify(this.env, sku, tok); } catch (e) { return R({ ok: false, e: 'gecici' }); }
+    if (!v.ok) { await this.alog({ op: '💳 red', pk: a.pk, n: a.nick, d: sku + ' ' + v.e }); return R({ ok: false, e: v.e || 'gecersiz' }); }
+    await this.s(k, { pk: a.pk, sku, t: now, oid: v.oid });
+    await this.alog({ op: v.test ? '💳 test alımı' : '💳 satın alma', pk: a.pk, n: a.nick, d: sku + ' · ' + v.oid });
+    return R({ ok: true, first: 1 });
   }
   async susp(pk) { if (!pk) return null; const v = await this.g('sus:' + pk, null); return v && !v.ok ? v : null; }
   async admAck(ws, a, m) {
