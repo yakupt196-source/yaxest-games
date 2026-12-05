@@ -3,8 +3,9 @@
    Yeni haber eklemek: HABER dizisinin EN BAŞINA bir satır ekle ve SAYI'yı 1 artır. */
 (function(){
 'use strict';
-var SAYI=17;
+var SAYI=18;
 var HABER=[
+ {d:'5 Aralık',k:'Manşet',h:'Her gün bir ödül, her dosta bir hediye',s:'Menüde iki yenilik: 📅 Günlük Giriş Ödülü her gün altın, iksir ve elmas veriyor; 7. gün Destansı Sandık! Gün kaçırsan da ilerlemen silinmiyor. 🤝 Arkadaşını Davet Et ile kodunu paylaş: arkadaşın başlarken girerse 5.000 altın ve 50 elmas kazanır, 15. seviyeye ulaşınca sen de 15.000 altın ve 150 elmas alırsın.'},
  {d:'5 Aralık',k:'Duyuru',h:'Hata Avcıları, menüde sizi bir düğme bekliyor',s:'Menüye "🐞 Hata bildir" eklendi: ne olduğunu yaz, sürüm ve cihaz bilgisi kendiliğinden eklenir. Bağlı değilsen bildirimin saklanır, dünyaya girince gönderilir. Ayrıca simgelerin bazen boş görünmesi, Ork Kampı pusulasının pencerelerin üstüne çıkması ve dikey ekranda duyuruların üst üste binmesi düzeltildi.'},
  {d:'4 Aralık',k:'Manşet',h:'Diyar BETA\'ya geçti!',s:'Alfa dönemi bitti. Kayıp Kent Esthar, Ork Savaş Kampları, animasyonlu kahramanlar ve Kartopu Savaşı ile Diyar artık beta. Günlük ödüller ve fetihler gerçek saate bağlandı: telefonun saatini değiştirmek işe yaramıyor, Esthar fetihleri sunucuda kayıtlı. Hata bulursan sohbetten yaz, Hata Avcıları ödüllendirilecek.'},
  {d:'4 Aralık',k:'Manşet',h:'Kayıp Kent Esthar\'ın kapısı bulundu mu?',s:'Gezginler uzaklarda göğe vuran mavi bir ışık sütunu anlatıyor. Söylentiye göre kubbenin ardında zamanının çok ötesinde bir kent, Kızıl Sızıntı\'nın doğduğu yer var. Mühür yalnızca birlikte gelenlere açılıyor: en az iki kişilik gerçek bir parti, seviye 12 ve günde bir fetih. Fatihler destansı ganimet ve Baş Mimar Ilvan\'ın hafıza kristallerini getiriyor.'},

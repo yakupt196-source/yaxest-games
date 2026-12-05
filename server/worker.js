@@ -10,7 +10,7 @@ const TTL = { pt: 60e3, tr: 60e3, du: 60e3 }, WEEK = 7 * 864e5;
 /* Ortak veri (profil, klan, takma ad, DM, sıralama) merkezsizdir: her anahtar, adının özetine göre 5 dünyadan birinde tutulur
    (shard). Herhangi bir dünya, sahibi olan dünyaya /kv ile sorar; tek hata noktası ve tek yük merkezi yoktur.
    Eski veri Dünya 1'de duruyorsa okuma bulamayınca oraya da bakar (taşıma gerekmez). Canlı olanlar dünyaya özel kalır. */
-const SHARED = k => /^(u:|c:|nk:|d:|ban:|mt:|adm:|sn:|ak:|sus:|iap:)/.test(k) || k === 'cidx' || k === 'lb' || k === 'rp' || k === 'bugs' || k === 'bell' || k === 'bidx' || k === 'susx' || k === 'alog' || k === 'mkx' || k === 'evx';
+const SHARED = k => /^(u:|c:|nk:|d:|ban:|mt:|adm:|sn:|ak:|sus:|iap:|rc:|rf:|rfn:)/.test(k) || k === 'cidx' || k === 'lb' || k === 'rp' || k === 'bugs' || k === 'bell' || k === 'bidx' || k === 'susx' || k === 'alog' || k === 'mkx' || k === 'evx';
 const shardOf = k => { let h = 2166136261; for (let i = 0; i < k.length; i++) { h ^= k.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return (h % WORLDS) + 1; };
 const KINDS = ['fr', 'pt', 'tr', 'du', 'cl', 'gf'];
 const WAGERS = [0, 100, 500, 1000, 5000];
@@ -53,6 +53,7 @@ const cleanOffer = (g, it) => {
      GP_SA  : Google Cloud servis hesabı JSON anahtarının TAM içeriği (Play Console'da bu hesaba "Finansal verileri görüntüle + Siparişleri yönet" izni)
      GP_PKG : uygulamanın paket adı (ör. com.yaxestgames.diyar)
    İkisi de yoksa satın alma kapalı kalır (istemci "Yakında" gösterir). */
+const REF_MAX = 10;
 const IAP_SKU = { gem_80: 1, gem_450: 1, gem_1000: 1, gem_2600: 1, starter_pack: 1 };
 let gpTok = null, gpTokAt = 0;
 const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -212,6 +213,8 @@ export class World {
         const ex = k === 'e' && L.find(x => x.sig === sig); if (ex) { ex.c = (ex.c || 1) + 1; ex.t = now; ex.fn = a.nick; }
         else { if (!msg) return; L.push({ sig, k, m: msg, s: clean(m.s, 120), v: clean(m.v, 24), d: clean(m.d, 90), at: clean(m.at, 60), f: a.pk, fn: a.nick, w: this.me(), t: now, c: 1 }); }
         await this.s('bugs', L.slice(-300)); if (k === 'u') this.snd(ws, { t: 'sys', m: '🐞 Hata bildirimin alındı, teşekkürler! Hemen bakacağız.' }); return; }
+      case 'rfc': return this.refCode(ws, a);
+      case 'rfr': return this.refRedeem(ws, a, m, now);
       case 'rp': { const L = await this.g('rp', []); L.push({ f: a.pk, fn: a.nick, k: String(m.k || '').slice(0, 20), why: clean(m.why, 80), t: now }); await this.s('rp', L.slice(-200)); this.err(ws, 'Bildirimin alındı, teşekkürler.'); return; }
       case 'pl': return this.partyLeave(ws);
       case 'pk': { const P = a.pi && await this.g('pt:' + a.pi, null); if (!P || P.lead !== a.id) return; const w = this.byId(String(m.id || '')); if (w && w !== ws && this.A(w).pi === a.pi) await this.partyLeave(w); return; }
@@ -434,6 +437,7 @@ export class World {
     const o = { cls: clean(d.cls, 14), lv: int(d.lv, 1, 999), xp: int(d.xp, 0, 1e12), gold: int(d.gold, 0, 1e12), jt: int(d.jt, 0, 1e12), wt: int(d.wt, 0, 99), at: int(d.at, 0, 99), mats: mp(d.mats, /^\w{1,16}$/, 60), rn: mp(d.rn, /^\w{1,16}$/, 40), ow: ls(d.ow, 80), oz: ls(d.oz, 80), pe: mp(d.pe, /^\w{1,16}$/, 40) };
     const pv = await this.g('sn:' + a.pk, null), inc = a.inc || 0; this.setA(ws, x => { x.inc = 0; });
     await this.s('sn:' + a.pk, { t: now, w: this.me(), n: a.nick, d: o });
+    try { await this.refDone(a.pk, a.nick, o.lv, now); } catch (e) {}
     /* Akla yatkınlık denetimi: altın/seviye oyunda kazanılabilecek hızın çok üstündeyse hesap karantinaya alınır (pazar + takas kapanır, yönetici görür). */
     const why = [];
     if (d.lv > 150) why.push('seviye ' + d.lv);
@@ -459,6 +463,45 @@ export class World {
     await this.s(k, { pk: a.pk, sku, t: now, oid: v.oid });
     await this.alog({ op: v.test ? '💳 test alımı' : '💳 satın alma', pk: a.pk, n: a.nick, d: sku + ' · ' + v.oid });
     return R({ ok: true, first: 1 });
+  }
+  /* ---- Arkadaş daveti ----
+     Kod hesaba bağlı (6 harf). Yeni oyuncu (sv ≤ 10) kodu bir kez girer → hoş geldin hediyesi.
+     Davet edilen sv 15'e ulaşınca (anlık görüntüden, karantinada değilse) davet edene ödül. Davet eden başına en fazla REF_MAX. */
+  async refCode(ws, a) {
+    if (!a.pk) return this.snd(ws, { t: 'rfc', e: 'auth' });
+    const AL = 'ABCDEFGHJKLMNPRSTUVWXYZ23456789'; let h = await sha('ref|' + a.pk), code = '';
+    for (let i = 0; code.length < 6 && i < h.length; i++) code += AL[h.charCodeAt(i) % AL.length];
+    const ex = await this.g('rc:' + code, null); if (ex && ex !== a.pk) code += AL[(h.charCodeAt(8) + 7) % AL.length];
+    if (!ex) await this.s('rc:' + code, a.pk);
+    const st = await this.g('rfn:' + a.pk, { n: 0, d: 0, l: [] }), me = await this.g('rf:' + a.pk, null);
+    if (st.nick !== a.nick) { st.nick = clean(a.nick, 16); await this.s('rfn:' + a.pk, st); }
+    return this.snd(ws, { t: 'rfc', code, n: st.n, d: st.d, max: REF_MAX, l: (st.l || []).slice(-REF_MAX), used: me ? 1 : 0 });
+  }
+  async refRedeem(ws, a, m, now) {
+    const R = o => this.snd(ws, { t: 'rfr', ...o });
+    if (!a.pk) return R({ ok: false, e: 'auth' });
+    if (now - (a.rft || 0) < 3000) return R({ ok: false, e: 'hizli' }); this.setA(ws, x => { x.rft = now; });
+    const code = String(m.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); if (code.length < 6) return R({ ok: false, e: 'kod' });
+    if (await this.g('rf:' + a.pk, null)) return R({ ok: false, e: 'kullanildi' });
+    const sn = await this.g('sn:' + a.pk, null), lv = Math.max(a.lv || 1, sn && sn.d ? sn.d.lv || 1 : 1); if (lv > 10) return R({ ok: false, e: 'lv' });
+    const by = await this.g('rc:' + code, null); if (!by) return R({ ok: false, e: 'kod' }); if (by === a.pk) return R({ ok: false, e: 'kendi' });
+    if (await this.susp(a.pk)) return R({ ok: false, e: 'sus' });
+    const st = await this.g('rfn:' + by, { n: 0, d: 0, l: [] }); if (st.n >= REF_MAX) return R({ ok: false, e: 'dolu' });
+    st.n++; st.l = (st.l || []).concat([{ n: clean(a.nick, 16), t: now, d: 0 }]).slice(-REF_MAX);
+    await this.s('rfn:' + by, st); await this.s('rf:' + a.pk, { by, t: now, done: 0, n: clean(a.nick, 16) });
+    const q = { id: rid(8), k: 'give', at: now, g: 5000, it: { gem: 50, 'm:pt_x': 3 }, msg: '🤝 Davetle geldin, hoş geldin hediyesi' };
+    const L = await this.g('adm:' + a.pk, []); L.push(q); await this.s('adm:' + a.pk, L.slice(-30)); this.snd(ws, { t: 'adm', q });
+    await this.alog({ op: '🤝 davet', pk: a.pk, n: a.nick, d: 'davet eden: ' + (st.nick || by) });
+    return R({ ok: true, by: st.nick || '' });
+  }
+  async refDone(pk, nick, lv, now) {
+    if (lv < 15) return; const r = await this.g('rf:' + pk, null); if (!r || r.done) return; if (await this.susp(pk)) return;
+    r.done = 1; r.dt = now; await this.s('rf:' + pk, r);
+    const st = await this.g('rfn:' + r.by, { n: 0, d: 0, l: [] }); st.d = (st.d || 0) + 1; (st.l || []).forEach(x => { if (x.n === r.n) x.d = 1; }); await this.s('rfn:' + r.by, st);
+    const q = { id: rid(8), k: 'give', at: now, g: 15000, it: { gem: 150 }, msg: '🤝 Davet ödülü: ' + clean(nick, 16) + ' 15. seviyeye ulaştı' };
+    const L = await this.g('adm:' + r.by, []); L.push(q); await this.s('adm:' + r.by, L.slice(-30));
+    const w = this.byPk(r.by); if (w) this.snd(w, { t: 'adm', q });
+    await this.alog({ op: '🤝 davet ödülü', pk: r.by, d: nick + ' sv15' });
   }
   async susp(pk) { if (!pk) return null; const v = await this.g('sus:' + pk, null); return v && !v.ok ? v : null; }
   async admAck(ws, a, m) {
