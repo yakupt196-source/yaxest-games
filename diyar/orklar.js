@@ -66,12 +66,12 @@ function kill(m){if(!m||!m.oi)return;if(m.type==='orkreis'){try{if(window.YF){YF
 function dirTxt(){if(!S.c||!Y)return'';var a=Math.atan2(S.c.y-(G?G.py:Y.CY*TS),S.c.x-(G?G.px:Y.CX*TS)),i=Math.round(((a+Math.PI*2)%(Math.PI*2))/(Math.PI/4))%8;return['doğu','güneydoğu','güney','güneybatı','batı','kuzeybatı','kuzey','kuzeydoğu'][i]}
 function mk(){if(hud)return;var st=document.createElement('style');st.textContent='#orhud{position:fixed;left:50%;top:calc(86px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:29;display:none;align-items:center;gap:8px;padding:5px 12px 5px 8px;border-radius:12px;background:linear-gradient(#3a1d12ee,#22100aee);border:1.5px solid #c8743a;color:#ffe0c0;font:700 12px "Chakra Petch",system-ui,sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.45);pointer-events:none;white-space:nowrap}#orhud .ar{display:inline-block;width:18px;height:18px;line-height:18px;text-align:center;font-size:14px;color:#ffb36b;transition:transform .2s}#orhud .bar{width:70px;height:6px;border-radius:3px;background:#0006;overflow:hidden}#orhud .bar i{display:block;height:100%;background:linear-gradient(90deg,#ff6a3d,#ffb36b)}';document.head.appendChild(st);
   hud=document.createElement('div');hud.id='orhud';document.body.appendChild(hud)}
-function ui(){if(!hud)mk();if(!S.c||!G||G.mode!=='world'||!P){hud.style.display='none';return}
+function ui(){if(!hud)mk();var pb=document.getElementById('poib');if(!S.c||!G||G.mode!=='world'||!P){hud.style.display='none';return}var cov=(pb&&pb.classList.contains('on'))||document.querySelector('.pan.on');
   var d=Math.hypot(G.px-S.c.x,G.py-S.c.y),html;
   if(S.over){if(d>TS*40){hud.style.display='none';return}html='🔥 Ork kampı yıkıldı · yenisi '+left()+' sonra'}
   else if(S.wv>0&&S.wv<4){var a=alive(),wv=Math.floor(S.wv);html='⚔ Dalga '+wv+'/3 · '+a.length+' ork kaldı';if(S.boss&&!S.boss.dead){var p=Math.max(0,S.boss.hp/S.boss.max);html+=' · Reis <span class="bar"><i style="width:'+Math.round(p*100)+'%"></i></span>'}}
   else{var ang=Math.atan2(S.c.y-G.py,S.c.x-G.px)*180/Math.PI;html='<span class="ar" style="transform:rotate('+Math.round(ang)+'deg)">➤</span>Ork Savaş Kampı · '+Math.round(d/TS*2)+' m · '+dirTxt()}
-  if(html!==lastHud){hud.innerHTML=html;lastHud=html}hud.style.display='flex'}
+  if(html!==lastHud){hud.innerHTML=html;lastHud=html}hud.style.display=cov?'none':'flex'}
 function left(){var r=BLOCK-(rnow()%BLOCK),h=Math.floor(r/3600e3),m=Math.floor(r%3600e3/60e3);return(h?h+' sa ':'')+m+' dk'}
 /* ---- kamp çizimi (dünya koordinatında; game.js çizim kancası) ---- */
 function draw(ctx,t){if(!S.c||!G||G.mode!=='world')return;var cx=S.c.x,cy=S.c.y;if(Math.abs(cx-G.px)>1400||Math.abs(cy-G.py)>1000)return;

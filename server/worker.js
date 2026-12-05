@@ -10,7 +10,7 @@ const TTL = { pt: 60e3, tr: 60e3, du: 60e3 }, WEEK = 7 * 864e5;
 /* Ortak veri (profil, klan, takma ad, DM, sıralama) merkezsizdir: her anahtar, adının özetine göre 5 dünyadan birinde tutulur
    (shard). Herhangi bir dünya, sahibi olan dünyaya /kv ile sorar; tek hata noktası ve tek yük merkezi yoktur.
    Eski veri Dünya 1'de duruyorsa okuma bulamayınca oraya da bakar (taşıma gerekmez). Canlı olanlar dünyaya özel kalır. */
-const SHARED = k => /^(u:|c:|nk:|d:|ban:|mt:|adm:|sn:|ak:|sus:)/.test(k) || k === 'cidx' || k === 'lb' || k === 'rp' || k === 'bell' || k === 'bidx' || k === 'susx' || k === 'alog' || k === 'mkx' || k === 'evx';
+const SHARED = k => /^(u:|c:|nk:|d:|ban:|mt:|adm:|sn:|ak:|sus:)/.test(k) || k === 'cidx' || k === 'lb' || k === 'rp' || k === 'bugs' || k === 'bell' || k === 'bidx' || k === 'susx' || k === 'alog' || k === 'mkx' || k === 'evx';
 const shardOf = k => { let h = 2166136261; for (let i = 0; i < k.length; i++) { h ^= k.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return (h % WORLDS) + 1; };
 const KINDS = ['fr', 'pt', 'tr', 'du', 'cl', 'gf'];
 const WAGERS = [0, 100, 500, 1000, 5000];
@@ -173,6 +173,12 @@ export class World {
       case 'dm': return this.dm(ws, a, m, now);
       case 'dmh': { const k = String(m.k || ''), p = await this.prof(a.pk); if (!p.fr[k]) return; const list = await this.g('d:' + [a.pk, k].sort().join('|'), []); if (p.un[k]) { delete p.un[k]; await this.saveP(a.pk, p); } this.snd(ws, { t: 'dmh', k, list }); return; }
       case 'bk': { const k = String(m.k || ''); if (!/^p[0-9a-f]{14}$/.test(k)) return; const p = await this.prof(a.pk); p.bl = p.bl.filter(x => x !== k); if (m.on) p.bl.push(k); p.bl = p.bl.slice(-50); await this.saveP(a.pk, p); await this.fl(ws); return; }
+      case 'bg': { /* beta hata raporu: oyuncu bildirimi (k:'u') ya da otomatik JS hatası (k:'e'); bağlantı başına sınırlı */
+        const k = m.k === 'u' ? 'u' : 'e', lim = k === 'u' ? 60e3 : 4e3; if (now - (a.bgt || 0) < lim) return; const nb = (a.bgn || 0) + 1; if (nb > 25) return; this.setA(ws, x => { x.bgt = now; x.bgn = nb; });
+        const L = await this.g('bugs', []), msg = clean(m.m, k === 'u' ? 400 : 220), sig = k + ':' + msg.slice(0, 80);
+        const ex = k === 'e' && L.find(x => x.sig === sig); if (ex) { ex.c = (ex.c || 1) + 1; ex.t = now; ex.fn = a.nick; }
+        else { if (!msg) return; L.push({ sig, k, m: msg, s: clean(m.s, 120), v: clean(m.v, 24), d: clean(m.d, 90), at: clean(m.at, 60), f: a.pk, fn: a.nick, w: this.me(), t: now, c: 1 }); }
+        await this.s('bugs', L.slice(-300)); if (k === 'u') this.snd(ws, { t: 'sys', m: '🐞 Hata bildirimin alındı, teşekkürler! Hemen bakacağız.' }); return; }
       case 'rp': { const L = await this.g('rp', []); L.push({ f: a.pk, fn: a.nick, k: String(m.k || '').slice(0, 20), why: clean(m.why, 80), t: now }); await this.s('rp', L.slice(-200)); this.err(ws, 'Bildirimin alındı, teşekkürler.'); return; }
       case 'pl': return this.partyLeave(ws);
       case 'pk': { const P = a.pi && await this.g('pt:' + a.pi, null); if (!P || P.lead !== a.id) return; const w = this.byId(String(m.id || '')); if (w && w !== ws && this.A(w).pi === a.pi) await this.partyLeave(w); return; }
@@ -421,6 +427,8 @@ export class World {
   async admop(b) {
     const now = Date.now(), by = clean(b.by, 40), op = b.op;
     if (op === 'bans') return this.js({ bans: await this.g('bidx', {}) });
+    if (op === 'bugs') return this.js({ bugs: (await this.g('bugs', [])).slice(-150).reverse(), rp: (await this.g('rp', [])).slice(-80).reverse() });
+    if (op === 'bugclr') { await this.s('bugs', []); await this.alog({ by, op: 'hata raporları temizlendi' }); return this.js({ ok: 1 }); }
     if (op === 'sus') return this.js({ sus: await this.g('susx', {}) });
     if (op === 'log') return this.js({ log: (await this.g('alog', [])).slice(-100).reverse() });
     if (op === 'ann') { const m = clean(b.m, 140); if (!m) return this.js({ err: 'Boş duyuru' }); await this.alog({ by, op: 'duyuru', d: m }); return this.js({ live: { all: true, send: { t: 'sys', m: '📢 ' + m } } }); }
